@@ -3,8 +3,11 @@
 Sus dos funciones devuelven dos cosas: el usuario (None si algo ha fallado)
 y un mensaje de error para mostrar en pantalla.
 """
-# Controlador de locales: lo usamos para comprobar que el código de negocio existe.
+# Controlador de locales: el propietario da de alta su local al registrarse.
 from src.controllers.local_controller import LocalController
+
+# Para que el local y su propietario se guarden juntos (o ninguno de los dos).
+from src.models.base_datos import transaccion
 
 # Controlador de usuarios: crea y busca usuarios.
 from src.controllers.user_controller import UserController
@@ -17,11 +20,13 @@ class LoginController:
         self.locales = LocalController()
         self.users = UserController()
 
-    def registrar(self, nombre, email, password, confirmar, rol, codigo):
+    def registrar(self, nombre, email, password, confirmar, rol, codigo,
+                  nombre_local="", direccion="", tipo="", aforo=""):
         """Da de alta a un usuario nuevo.
 
         "codigo" es el código de negocio (si el rol es Propietario) o el
         ID policial (si el rol es Autoridad). Para Vecino es su calle.
+        El Propietario da de alta también su local: nombre_local, direccion, tipo y aforo.
         """
         # strip() quita los espacios sobrantes al principio y al final.
         nombre = nombre.strip()
@@ -66,15 +71,14 @@ class LoginController:
 
         # --- Comprobaciones especiales del Propietario ---
         if rol == "Propietario":
-            # Es obligatorio escribir el código de negocio.
-            if not codigo:
-                return None, "Los propietarios deben introducir su código de negocio."
-            # El código tiene que pertenecer a un local que ya exista.
-            if self.locales.buscar(codigo) is None:
-                return None, "Ese código de negocio no corresponde a ningún local."
-            # Cada local solo puede tener un propietario registrado.
-            if self.users.buscar_por_codigo_negocio(codigo):
-                return None, "Ese local ya tiene un propietario registrado."
+            # El código de su local nuevo ("NEG-" y números, que no exista ya).
+            error = self.locales.validar_codigo(codigo)
+            if error:
+                return None, error
+            # Los datos del local (nombre, dirección, tipo y aforo).
+            error = self.locales.validar(nombre_local.strip(), direccion.strip(), tipo, aforo.strip())
+            if error:
+                return None, error
             # Todo correcto: este usuario queda unido a ese local.
             codigo_negocio = codigo
 
@@ -93,7 +97,11 @@ class LoginController:
             id_policial = codigo
 
         # Si hemos llegado aquí, todo está bien: creamos el usuario y no hay error ("").
-        usuario = self.users.crear_usuario(nombre, email, password, rol, codigo_negocio, id_policial, calle)
+        # El local y el propietario van juntos: si algo falla, no se guarda ninguno.
+        with transaccion():
+            if rol == "Propietario":
+                self.locales.crear(codigo, nombre_local, direccion, tipo, aforo)
+            usuario = self.users.crear_usuario(nombre, email, password, rol, codigo_negocio, id_policial, calle)
         return usuario, ""
 
     def autenticar(self, email, password):

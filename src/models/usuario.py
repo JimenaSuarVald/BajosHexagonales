@@ -6,12 +6,19 @@ from src.models.lista_enlazada import ListaEnlazada
 # Los tres tipos de usuario (roles) que existen. Están explicados en docs/ROLES.md.
 ROLES = ["Vecino", "Propietario", "Autoridad"]
 
+# Preferencias de aspecto que puede elegir cada usuario.
+TEMAS = ["claro", "oscuro"]
+PALETAS = ["Azul", "Verde", "Morado", "Naranja", "Rosa", "Turquesa"]
+
 
 # Una "clase" es un molde: describe qué datos tiene cada usuario.
 class Usuario:
     # __init__ se ejecuta al crear un usuario nuevo y guarda sus datos.
     # codigo_negocio, id_policial y calle valen "" (vacío) si no se indican.
-    def __init__(self, nombre, email, rol, password_hash, codigo_negocio="", id_policial="", calle=""):
+    def __init__(
+        self, nombre, email, rol, password_hash, codigo_negocio="", id_policial="", calle="",
+        foto=None, tema="claro", paleta="Azul", descripcion="",
+    ):
         # Nombre que se muestra en pantalla.
         self.nombre = nombre
         # Correo electrónico; sirve para iniciar sesión y no se puede repetir.
@@ -26,6 +33,13 @@ class Usuario:
         self.id_policial = id_policial
         # Solo Vecinos: calle donde vive (ejemplo "Calle Ferraz").
         self.calle = calle
+        # Foto de perfil (bytes de la imagen) o None.
+        self.foto = foto
+        # Aspecto elegido: tema "claro" u "oscuro" y una de las PALETAS.
+        self.tema = tema
+        self.paleta = paleta
+        # Texto "Sobre mí" que ven los demás en su perfil.
+        self.descripcion = descripcion
 
 
 def crear_desde_fila(fila):
@@ -39,6 +53,10 @@ def crear_desde_fila(fila):
         fila["codigo_negocio"] or "",
         fila["id_policial"] or "",
         fila["calle"],
+        fila["foto"],
+        fila["tema"],
+        fila["paleta"],
+        fila["descripcion"],
     )
 
 
@@ -71,13 +89,25 @@ def insertar_usuario(usuario):
             "codigo_negocio": usuario.codigo_negocio or None,
             "id_policial": usuario.id_policial or None,
             "calle": usuario.calle,
+            "foto": usuario.foto,
+            "tema": usuario.tema,
+            "paleta": usuario.paleta,
+            "descripcion": usuario.descripcion,
         },
     )
 
 
-def actualizar_calle(email, calle):
-    """Cambia la calle de un usuario."""
-    ejecutar("UPDATE usuarios SET calle = ? WHERE email = ?", (calle, email))
+def actualizar_dato(email, columna, valor):
+    """Cambia un dato de un usuario ("calle", "foto", "tema", "paleta" o "descripcion")."""
+    ejecutar(f"UPDATE usuarios SET {columna} = ? WHERE email = ?", (valor, email))
+
+
+def usuarios_con_rol(rol):
+    """Todos los usuarios de un rol, por nombre."""
+    usuarios = ListaEnlazada()
+    for fila in consultar("SELECT * FROM usuarios WHERE rol = ? ORDER BY nombre", (rol,)):
+        usuarios.append(crear_desde_fila(fila))
+    return usuarios
 
 
 def existe_id_policial(id_policial):

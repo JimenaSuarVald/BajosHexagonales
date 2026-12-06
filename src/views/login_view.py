@@ -2,17 +2,22 @@
 # Flet es la librería que dibuja la interfaz gráfica.
 import flet as ft
 
+# Fondo de bienvenida común al login y al registro.
+from src.views.piezas_sensores import pantalla_acceso
+
 
 class LoginView:
     def __init__(self, app):
         # Guardamos la aplicación para poder cambiar de pantalla y usar los controladores.
         self.app = app
         # Caja de texto para el correo. autofocus=True pone el cursor aquí al abrir.
-        self.email = ft.TextField(label="Correo electrónico", width=320, autofocus=True)
+        self.email = ft.TextField(label="Correo electrónico", prefix_icon=ft.Icons.EMAIL_OUTLINED,
+                                  border_radius=12, autofocus=True)
         # Caja de texto para la contraseña.
         self.password = ft.TextField(
             label="Contraseña",
-            width=320,
+            prefix_icon=ft.Icons.LOCK_OUTLINE,
+            border_radius=12,
             # password=True oculta lo que se escribe con puntos.
             password=True,
             # Muestra un icono de "ojo" para ver la contraseña si se quiere.
@@ -41,19 +46,22 @@ class LoginView:
         """Monta y devuelve la pantalla completa."""
         # Column coloca los elementos uno debajo de otro.
         formulario = ft.Column(
-            # Centrado vertical y horizontal.
-            alignment=ft.MainAxisAlignment.CENTER,
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            tight=True,
+            spacing=14,
+            # STRETCH: las cajas y el botón ocupan todo el ancho de la tarjeta.
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             # Elementos de la pantalla, en orden de arriba a abajo.
             controls=[
-                ft.Text("Bajos de Argüelles", size=24, weight=ft.FontWeight.BOLD),
-                ft.Text("Sistema de monitorización ambiental"),
+                ft.Icon(ft.Icons.SENSORS, size=44, color=ft.Colors.PRIMARY),
+                ft.Text("Bienvenido de nuevo", size=26, weight=ft.FontWeight.BOLD),
+                ft.Text("Entra en Bajos de Argüelles · Sistema de monitorización ambiental",
+                        color=ft.Colors.ON_SURFACE_VARIANT),
                 self.email,
                 self.password,
                 self.mensaje,
-                ft.FilledButton("Iniciar sesión", width=320, on_click=self.entrar),
+                ft.FilledButton("Iniciar sesión", icon=ft.Icons.LOGIN, on_click=self.entrar),
                 ft.TextButton("¿No tienes cuenta? Regístrate", on_click=self.app.ir_a_registro),
             ],
         )
-        # El contenedor ocupa toda la ventana y deja el formulario en el centro.
-        return ft.Container(expand=True, alignment=ft.Alignment.CENTER, content=formulario)
+        # A la izquierda la bienvenida y a la derecha el formulario en una tarjeta (ver piezas_sensores.py).
+        return pantalla_acceso(self.app, formulario)

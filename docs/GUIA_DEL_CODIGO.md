@@ -42,10 +42,25 @@ El proyecto separa el código en tres capas para que cada archivo haga una sola 
 ```
 
 - **Modelo**: describe los datos (`Usuario`, `Local`) y los lee/escribe en la base de datos.
-- **Controlador**: las reglas. Por ejemplo, "solo la Autoridad puede borrar" o "el aforo debe ser un número".
+- **Controlador**: las reglas. Por ejemplo, "solo el propietario cambia los datos de su local" o "el aforo debe ser un número".
 - **Vista**: dibuja la pantalla con Flet y, cuando se pulsa un botón, llama al controlador.
 
-Una vista **nunca** usa la base de datos y un modelo **nunca** dibuja nada.
+**Reglas de la separación (Sprint 4, revisadas en todo el código):**
+
+| Capa | Puede usar | NUNCA usa |
+|---|---|---|
+| `models/` | la base de datos y otros modelos | Flet, controladores ni vistas |
+| `controllers/` | modelos y otros controladores | Flet ni vistas |
+| `views/` | controladores (a través de `app`) y otras vistas | `src/models` (ni siquiera para una constante) |
+| `app.py` | controladores y vistas: es el controlador principal (navegación y menú) | — |
+
+- Las listas fijas que necesitan las pantallas (tipos de sensor, tipos de local, roles,
+  paletas...) se piden al controlador: por ejemplo `from src.controllers.sensor_controller import TIPOS_SENSOR`.
+- Las cuentas también las hace el controlador y la vista solo las dibuja: cuántos bares hay
+  de cada color (`contar_colores()`), ordenarlos por peligro (`ordenar_por_peligro()`),
+  comparar un sensor en todos los bares (`comparar()`), los bares en alerta (`bares_en_alerta()`),
+  la tabla de medidas con su estado (`medidas_con_estado()`) y guardar un CSV (`descargar_csv()`).
+- Los permisos se comprueban en el controlador (y la vista además esconde el botón).
 
 ---
 
@@ -54,7 +69,8 @@ Una vista **nunca** usa la base de datos y un modelo **nunca** dibuja nada.
 ```
 main.py                         Arranca la aplicación
 src/
-├── app.py                      Cambia de pantalla y recuerda quién ha entrado
+├── assets/mapa_arguelles.svg  ★ SPRINT 4 · Mapa vectorial de la zona (Gaztambide – Andrés Mellado), sin iconos
+├── app.py                      Cambia de pantalla, recuerda quién ha entrado y dibuja el MENÚ (agrupado)
 ├── models/
 │   ├── lista_enlazada.py       ★ SPRINT 3 · Lista de nodos enlazados (maneja todos los datos)
 │   ├── base_datos.py           ★ SPRINT 3 · Base de datos SQLite: tablas, consultas y transacciones
@@ -67,19 +83,26 @@ src/
 │   ├── sensor.py               ★ SENSORES · Sensores, historial y umbrales
 │   ├── simulador_sensores.py   ★ SENSORES · Se inventa las medidas
 │   ├── vigilancia.py           ★ SENSORES · Incidencias, cierres y notificaciones
+│   ├── comunidad.py            ★ SPRINT 4 · Reservas, foro, PLANES y apuntados, mensajes y AMISTADES
 │   └── sensores.json, historial_sensores.json, incidencias.json, notificaciones.json
 │                               Datos iniciales: historial previo de los sensores
 ├── controllers/
 │   ├── user_controller.py      Crea y busca usuarios, protege contraseñas
-│   ├── login_controller.py     Registro (con reglas por rol) e inicio de sesión
-│   ├── local_controller.py     ★ NUEVO · CRUD de locales + permisos por rol
-│   ├── sensor_controller.py    ★ SENSORES · Semáforo, LEDs, ventilador y medidas
+│   ├── login_controller.py     Registro (con reglas por rol; el propietario da de alta su local) e inicio de sesión
+│   ├── local_controller.py     Locales + permisos por rol (solo el propietario cambia los datos de su local)
+│   ├── comunidad_controller.py ★ SPRINT 4 · Foro, planes, mensajes, amistades e historial de interacciones
+│   ├── sensor_controller.py    ★ SENSORES · Semáforo, componentes automáticos, historial de activaciones y estabilización
 │   └── vigilancia_controller.py ★ SENSORES · Alertas, cierres y reclamaciones
 └── views/
     ├── login_view.py           Pantalla de inicio de sesión
-    ├── register_view.py        Registro (el campo extra cambia según el rol)
-    ├── locales_view.py         ★ NUEVO · Lista de locales con botones según el rol
-    ├── local_form_view.py      ★ NUEVO · Formulario para crear / editar un local
+    ├── register_view.py        Registro (el campo extra cambia según el rol; el propietario pone los datos de su local)
+    ├── inicio_view.py          ★ SPRINT 4 · Inicio: "Ahora mismo" y la DESCRIPCIÓN de cada apartado
+    ├── locales_view.py         Lista de locales con botones según el rol (sin "Nuevo local")
+    ├── local_form_view.py      Formulario para editar un local (pin en el mapa e imagen)
+    ├── mapa_view.py            Mapa real de la zona (imagen) con un pin por bar
+    ├── comunidad_view.py       ★ SPRINT 4 · Foro con mensajes grandes, planes con "Apuntarme", mensajes y reservas
+    ├── perfil_view.py          ★ SPRINT 4 · Perfil: "Sobre mí", amistades, historial, aspecto; y el perfil de otros
+    ├── dispositivos_view.py    ★ SPRINT 4 · LEDs, aparatos, historial de activaciones y simulador
     ├── piezas_sensores.py      ★ SENSORES · Cabecera, semáforo, LED, gráficos, tablas y ventanitas
     ├── panel_sensores_view.py  ★ SENSORES · Panel principal según el rol
     └── bar_sensores_view.py    ★ SENSORES · Detalle de un bar
@@ -118,7 +141,12 @@ locales ─┬─< sensores ─< medidas          ─< = "uno a muchos"
          ├─< incidencias                   (un local tiene muchos sensores,
          ├─< cierres                        un sensor tiene muchas medidas...)
          ├─< notificaciones
+         ├─< activaciones (Sprint 4)
          └─< usuarios (propietario)    ids_policiales ─< usuarios (autoridad)
+
+usuarios ─┬─< foro (mensajes y planes) ─< apuntados (Sprint 4)
+          ├─< mensajes, reservas
+          └─< amistades (Sprint 4: "de" manda la solicitud, "para" la recibe)
 ```
 
 | Tabla | Qué guarda | Clave |
@@ -129,6 +157,10 @@ locales ─┬─< sensores ─< medidas          ─< = "uno a muchos"
 | `sensores` | Qué sensores tiene cada local | `id` (y `local` + `tipo` no se repiten) |
 | `medidas` | **Todas** las medidas: es el historial. La última es el valor actual | `id` |
 | `incidencias`, `cierres`, `notificaciones` | Vigilancia (ver `GUIA_SENSORES.md`) | `id` |
+| `activaciones` | Historial de encendidos y apagados de los componentes de cada local | `id` |
+| `foro` | Mensajes del foro y PLANES (los planes llevan día y hora, título, lugar y plazas) | `id` |
+| `apuntados` | Quién se ha apuntado a cada plan | `plan` + `usuario` |
+| `amistades` | Solicitudes ("Pendiente") y amistades ("Aceptada") | `de` + `para` |
 
 - **Claves ajenas** (`REFERENCES`): no se puede guardar, por ejemplo, un sensor de un local que no existe.
 - **`ON DELETE CASCADE`**: al borrar un local se borran solos sus sensores, medidas, incidencias, cierres y avisos.
@@ -160,13 +192,13 @@ Después, los JSON ya no se usan ni se modifican. Para empezar de cero, se borra
 
 | Letra | Operación | Función en `local_controller.py` | Quién puede |
 |---|---|---|---|
-| C | Crear | `crear()` | Autoridad |
-| R | Leer | `listar()`, `buscar()`, `de_calle()` | Todos |
-| U | Actualizar | `modificar()` | Autoridad (todos) / Propietario (el suyo) |
+| C | Crear | `crear()` | El propietario, al registrarse (ya no la Autoridad) |
+| R | Leer | `listar()` (solo locales **aprobados**), `buscar()`, `de_calle()`, `por_verificar()` (Autoridad) | Todos |
+| U | Actualizar | `modificar()` | Solo el Propietario, el suyo (la Autoridad NO puede cambiar datos de un bar) |
 | D | Borrar | `eliminar()` | Autoridad |
 
 Cada operación sigue los mismos pasos:
-1. **Permiso**: llama a `puede_crear` / `puede_editar` / `puede_eliminar`.
+1. **Permiso**: llama a `puede_editar` / `puede_eliminar` (crear solo se usa desde el registro).
 2. **Limpieza**: quita espacios y pone el código en mayúsculas.
 3. **Validación**: `validar()` comprueba que no falten datos y que el aforo sea un número mayor que 0.
 4. **Guardar**: lee la lista, la cambia y la vuelve a escribir.
@@ -186,15 +218,23 @@ RegisterView                          LoginController.registrar()             Mo
 ───────────                           ───────────────────────────             ──────
 Elige rol "Propietario"
  └─ cambiar_rol() muestra la caja
-    "Código de negocio"
+    "Código de negocio" y los
+    datos de su local
 Pulsa "Registrarme" ───────────────►  comprobaciones comunes
-                                      ¿código vacío?           → error
-                                      LocalController.buscar() ──────────────► tabla locales
-                                      ¿no existe?              → error
-                                      buscar_por_codigo_negocio() ───────────► tabla usuarios
-                                      ¿ya tiene dueño?         → error
-                                      crear_usuario(..., codigo_negocio) ───► tabla usuarios
+                                      validar_codigo(): ¿vacío, sin "NEG-",
+                                      o ya existe?             → error ───────► tabla locales
+                                      validar(): datos del local → error
+                                      en UNA transacción:
+                                        LocalController.crear() ─────────────► tabla locales (+ sensores)
+                                        crear_usuario(..., codigo_negocio) ───► tabla usuarios
+                                        └─ pedir_verificacion(): Pendiente ───► log + aviso a la POLICÍA
 app.entrar(usuario)  ◄──────────────  (usuario, "")
+ └─ como su local aún no tiene pin ni imagen, va al formulario del local
+ └─ después, Inicio le enseña la VERIFICACIÓN (solo tiene Inicio y Perfil en el menú)
+
+Policía: Demandas → "Locales por verificar"
+ ├─ "Aprobar"  → VigilanciaController.aprobar_local()  (alta completa y ninguna medida en rojo)
+ └─ "Rechazar" → rechazar_local(motivo) → el propietario corrige → modificar() → Pendiente otra vez
 ```
 
 El registro de la **Autoridad** es igual, pero comprueba el ID contra
@@ -203,14 +243,35 @@ la tabla `ids_policiales` y lo guarda en `id_policial`.
 ### Editar un local
 
 ```
-LocalesView: botón "Editar" (solo si puede_editar)
-  └─ app.ir_a_editar_local(local)
+LocalesView: botón "Editar" (solo si puede_editar: el Propietario de ESE local)
+  └─ app.ir_a_editar_local(local)   (vuelve a comprobar puede_editar; si no, no hace nada)
        └─ LocalFormView con las cajas rellenas (código bloqueado)
             └─ "Guardar" → LocalController.modificar()
-                              ├─ puede_editar()   (vuelve a comprobar el permiso)
-                              ├─ validar()
+                              ├─ puede_editar()   (tercera comprobación: la Autoridad recibe un error)
+                              ├─ validar() y validar_mapa() (pin e imagen obligatorios)
                               └─ actualizar_local() ──► tabla locales
-            └─ si va bien → app.ir_a_locales() (lista actualizada)
+            └─ si va bien → app.ir_a_mapa() (su bar en el mapa) y un aviso abajo
+```
+
+### Aviso de emergencia del propietario (Sprint 4)
+
+```
+app.entrar() / app.medir_y_recargar() / cada 5 minutos
+  └─ app.avisar_emergencia()
+       ├─ VigilanciaController.emergencia_propietario()
+       │    ├─ ¿bar cerrado?        → {"tipo": "cierre", motivo...}
+       │    └─ ¿sensores en rojo?   → {"tipo": "peligro", valores + CONSEJOS}
+       └─ si la situación ("clave") es nueva → ventana_emergencia() (piezas_sensores.py)
+```
+
+### Apuntarse a un plan (Sprint 4)
+
+```
+ComunidadView: tarjeta del plan, botón "Apuntarme" (solo vecinos que no lo han creado)
+  └─ ComunidadController.apuntarse()
+       ├─ ¿es vecino? ¿existe el plan? ¿no ha pasado? ¿no es suyo? ¿quedan plazas?
+       ├─ apuntar() ───────────────────────────────► tabla apuntados
+       └─ aviso al creador del plan ───────────────► tabla notificaciones (usuario = su correo)
 ```
 
 ---

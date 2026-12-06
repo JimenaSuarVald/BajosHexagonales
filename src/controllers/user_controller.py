@@ -3,14 +3,23 @@
 import hashlib
 
 # Traemos del modelo el molde Usuario y las funciones que leen/escriben en la base de datos.
+# PALETAS y ROLES también los usan las vistas: las piden a este controlador, no al modelo (MVC).
+from src.models.base_datos import error_imagen
 from src.models.usuario import (
+    PALETAS,
+    ROLES,
+    TEMAS,
     Usuario,
-    actualizar_calle,
+    actualizar_dato,
     buscar_usuario,
     cargar_usuarios,
     existe_id_policial,
     insertar_usuario,
 )
+
+
+# Largo máximo del texto "Sobre mí" del perfil.
+MAXIMO_DESCRIPCION = 300
 
 
 class UserController:
@@ -73,7 +82,36 @@ class UserController:
         calle = calle.strip()
         if not calle:
             return "Escribe el nombre de tu calle."
-        actualizar_calle(usuario.email, calle)
+        actualizar_dato(usuario.email, "calle", calle)
         # También en el usuario que está conectado ahora.
         usuario.calle = calle
+        return ""
+
+    def cambiar_foto(self, usuario, foto):
+        """Pone (o quita, con foto=None) la foto de perfil. Devuelve "" o el error."""
+        if foto is not None:
+            error = error_imagen(foto)
+            if error:
+                return error
+        actualizar_dato(usuario.email, "foto", foto)
+        usuario.foto = foto
+        return ""
+
+    def cambiar_descripcion(self, usuario, descripcion):
+        """Guarda el texto "Sobre mí" del perfil (como mucho MAXIMO_DESCRIPCION letras). Devuelve "" o el error."""
+        descripcion = descripcion.strip()
+        if len(descripcion) > MAXIMO_DESCRIPCION:
+            return f"La descripción es demasiado larga (máximo {MAXIMO_DESCRIPCION} letras)."
+        actualizar_dato(usuario.email, "descripcion", descripcion)
+        usuario.descripcion = descripcion
+        return ""
+
+    def cambiar_aspecto(self, usuario, tema, paleta):
+        """Guarda el tema (claro u oscuro) y la paleta de colores preferidos."""
+        if tema not in TEMAS or paleta not in PALETAS:
+            return "Ese tema o paleta no existe."
+        actualizar_dato(usuario.email, "tema", tema)
+        actualizar_dato(usuario.email, "paleta", paleta)
+        usuario.tema = tema
+        usuario.paleta = paleta
         return ""

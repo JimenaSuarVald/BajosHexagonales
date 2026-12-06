@@ -12,7 +12,8 @@ código pasa siempre por estas funciones:
 En las órdenes SQL los datos se ponen con "?" y se pasan aparte. Así, aunque
 alguien escriba SQL en una caja de texto, se guarda como un texto normal.
 """
-# "json", "os", "sqlite3", "threading" y "contextlib" vienen con Python.
+# "csv", "json", "os", "sqlite3", "threading" y "contextlib" vienen con Python.
+import csv
 import json
 import os
 import sqlite3
@@ -35,17 +36,17 @@ NOMBRE_ARCHIVO = "bajos_arguelles.db"
 #   NUMERIC     -> número; si no tiene decimales se guarda como entero (58 y no 58.0).
 # ----------------------------------------------------------------------
 ESQUEMA = """
-CREATE TABLE locales (
+CREATE TABLE IF NOT EXISTS locales (
     codigo     TEXT PRIMARY KEY,
     nombre     TEXT NOT NULL,
     direccion  TEXT NOT NULL,
     tipo       TEXT NOT NULL,
     aforo      INTEGER NOT NULL CHECK (aforo > 0)
 );
-CREATE TABLE ids_policiales (
+CREATE TABLE IF NOT EXISTS ids_policiales (
     id TEXT PRIMARY KEY
 );
-CREATE TABLE usuarios (
+CREATE TABLE IF NOT EXISTS usuarios (
     email          TEXT PRIMARY KEY,
     nombre         TEXT NOT NULL,
     rol            TEXT NOT NULL CHECK (rol IN ('Vecino', 'Propietario', 'Autoridad')),
@@ -54,19 +55,19 @@ CREATE TABLE usuarios (
     id_policial    TEXT UNIQUE REFERENCES ids_policiales (id),
     calle          TEXT NOT NULL DEFAULT ''
 );
-CREATE TABLE sensores (
+CREATE TABLE IF NOT EXISTS sensores (
     id    INTEGER PRIMARY KEY,
     local TEXT NOT NULL REFERENCES locales (codigo) ON DELETE CASCADE,
     tipo  TEXT NOT NULL,
     UNIQUE (local, tipo)
 );
-CREATE TABLE medidas (
+CREATE TABLE IF NOT EXISTS medidas (
     id     INTEGER PRIMARY KEY,
     sensor INTEGER NOT NULL REFERENCES sensores (id) ON DELETE CASCADE,
     valor  NUMERIC NOT NULL,
     fecha  TEXT NOT NULL
 );
-CREATE TABLE incidencias (
+CREATE TABLE IF NOT EXISTS incidencias (
     id          INTEGER PRIMARY KEY,
     local       TEXT NOT NULL REFERENCES locales (codigo) ON DELETE CASCADE,
     fecha       TEXT NOT NULL,
@@ -74,7 +75,7 @@ CREATE TABLE incidencias (
     autor       TEXT NOT NULL,
     descripcion TEXT NOT NULL
 );
-CREATE TABLE cierres (
+CREATE TABLE IF NOT EXISTS cierres (
     id                INTEGER PRIMARY KEY,
     local             TEXT NOT NULL REFERENCES locales (codigo) ON DELETE CASCADE,
     fecha             TEXT NOT NULL,
@@ -85,7 +86,7 @@ CREATE TABLE cierres (
     estado_reclamacion TEXT NOT NULL DEFAULT '',
     respuesta         TEXT NOT NULL DEFAULT ''
 );
-CREATE TABLE notificaciones (
+CREATE TABLE IF NOT EXISTS notificaciones (
     id      INTEGER PRIMARY KEY,
     local   TEXT REFERENCES locales (codigo) ON DELETE CASCADE,
     fecha   TEXT NOT NULL,
@@ -93,12 +94,119 @@ CREATE TABLE notificaciones (
     mensaje TEXT NOT NULL,
     leida   INTEGER NOT NULL DEFAULT 0
 );
-CREATE INDEX medidas_por_sensor ON medidas (sensor);
-CREATE INDEX incidencias_por_local ON incidencias (local, tipo);
-CREATE INDEX notificaciones_por_local ON notificaciones (local, leida);
-CREATE UNIQUE INDEX un_cierre_activo ON cierres (local) WHERE activo = 1;
-CREATE INDEX cierres_por_local ON cierres (local)
+CREATE INDEX IF NOT EXISTS medidas_por_sensor ON medidas (sensor);
+CREATE INDEX IF NOT EXISTS incidencias_por_local ON incidencias (local, tipo);
+CREATE INDEX IF NOT EXISTS notificaciones_por_local ON notificaciones (local, leida);
+CREATE UNIQUE INDEX IF NOT EXISTS un_cierre_activo ON cierres (local) WHERE activo = 1;
+CREATE INDEX IF NOT EXISTS cierres_por_local ON cierres (local);
+CREATE INDEX IF NOT EXISTS medidas_por_fecha ON medidas (sensor, fecha);
+CREATE TABLE IF NOT EXISTS demandas (
+    id          INTEGER PRIMARY KEY,
+    tipo        TEXT NOT NULL CHECK (tipo IN ('Demanda', 'Emergencia')),
+    local       TEXT REFERENCES locales (codigo) ON DELETE CASCADE,
+    fecha       TEXT NOT NULL,
+    autor       TEXT NOT NULL,
+    nombre      TEXT NOT NULL,
+    dni         TEXT NOT NULL DEFAULT '',
+    categoria   TEXT NOT NULL,
+    descripcion TEXT NOT NULL,
+    foto        BLOB,
+    estado      TEXT NOT NULL DEFAULT 'Pendiente',
+    respuesta   TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS reservas (
+    id       INTEGER PRIMARY KEY,
+    local    TEXT NOT NULL REFERENCES locales (codigo) ON DELETE CASCADE,
+    usuario  TEXT NOT NULL REFERENCES usuarios (email) ON DELETE CASCADE,
+    dia      TEXT NOT NULL,
+    hora     TEXT NOT NULL,
+    personas INTEGER NOT NULL CHECK (personas > 0),
+    estado   TEXT NOT NULL DEFAULT 'Pendiente',
+    fecha    TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS foro (
+    id      INTEGER PRIMARY KEY,
+    local   TEXT REFERENCES locales (codigo) ON DELETE CASCADE,
+    usuario TEXT NOT NULL REFERENCES usuarios (email) ON DELETE CASCADE,
+    fecha   TEXT NOT NULL,
+    quedada TEXT NOT NULL DEFAULT '',
+    texto   TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mensajes (
+    id    INTEGER PRIMARY KEY,
+    de    TEXT NOT NULL REFERENCES usuarios (email) ON DELETE CASCADE,
+    para  TEXT NOT NULL REFERENCES usuarios (email) ON DELETE CASCADE,
+    fecha TEXT NOT NULL,
+    texto TEXT NOT NULL,
+    leido INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS dispositivos (
+    local      TEXT NOT NULL REFERENCES locales (codigo) ON DELETE CASCADE,
+    componente TEXT NOT NULL,
+    modo       TEXT NOT NULL,
+    PRIMARY KEY (local, componente)
+);
+CREATE INDEX IF NOT EXISTS mensajes_por_usuario ON mensajes (para, leido);
+CREATE TABLE IF NOT EXISTS activaciones (
+    id         INTEGER PRIMARY KEY,
+    local      TEXT NOT NULL REFERENCES locales (codigo) ON DELETE CASCADE,
+    fecha      TEXT NOT NULL,
+    componente TEXT NOT NULL,
+    encendido  INTEGER NOT NULL,
+    origen     TEXT NOT NULL,
+    motivo     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS activaciones_por_local ON activaciones (local, componente);
+CREATE TABLE IF NOT EXISTS apuntados (
+    plan    INTEGER NOT NULL REFERENCES foro (id) ON DELETE CASCADE,
+    usuario TEXT NOT NULL REFERENCES usuarios (email) ON DELETE CASCADE,
+    fecha   TEXT NOT NULL,
+    PRIMARY KEY (plan, usuario)
+);
+CREATE TABLE IF NOT EXISTS amistades (
+    de     TEXT NOT NULL REFERENCES usuarios (email) ON DELETE CASCADE,
+    para   TEXT NOT NULL REFERENCES usuarios (email) ON DELETE CASCADE,
+    estado TEXT NOT NULL DEFAULT 'Pendiente',
+    fecha  TEXT NOT NULL,
+    PRIMARY KEY (de, para)
+)
 """
+
+# Columnas añadidas en los Sprints 3 y 4. Se añaden también a las bases de datos que
+# ya existían (ALTER TABLE), así nadie tiene que borrar su bajos_arguelles.db.
+#   locales:  pin_x, pin_y -> posición del pin en el mapa (de 0 a 1); imagen -> foto del bar
+#   usuarios: foto de perfil, tema (claro/oscuro) y paleta de colores
+#   cierres:  categoría del cierre y evidencia (historial de sensores adjunto, en JSON)
+COLUMNAS_NUEVAS = [
+    ("locales", "pin_x", "REAL"),
+    ("locales", "pin_y", "REAL"),
+    ("locales", "imagen", "BLOB"),
+    ("usuarios", "foto", "BLOB"),
+    ("usuarios", "tema", "TEXT NOT NULL DEFAULT 'claro'"),
+    ("usuarios", "paleta", "TEXT NOT NULL DEFAULT 'Azul'"),
+    ("cierres", "categoria", "TEXT NOT NULL DEFAULT 'Otro motivo'"),
+    ("cierres", "evidencia", "TEXT NOT NULL DEFAULT ''"),
+    # Sprint 4:
+    #   usuarios:       descripción del perfil ("Sobre mí")
+    #   foro:           datos de los PLANES (título, lugar y plazas; 0 plazas = sin límite)
+    #   notificaciones: aviso para UN usuario concreto (su correo), por ejemplo "Ana se ha apuntado a tu plan"
+    ("usuarios", "descripcion", "TEXT NOT NULL DEFAULT ''"),
+    ("foro", "titulo", "TEXT NOT NULL DEFAULT ''"),
+    ("foro", "lugar", "TEXT NOT NULL DEFAULT ''"),
+    ("foro", "plazas", "INTEGER NOT NULL DEFAULT 0"),
+    ("notificaciones", "usuario", "TEXT"),
+    # Sprint 4 (verificación policial de los locales nuevos):
+    #   locales: verificacion -> "Pendiente", "Aprobado" o "Rechazado" (los que ya existían quedan aprobados)
+    #            nota_verificacion -> quién lo ha revisado y cuándo, o por qué se ha rechazado
+    ("locales", "verificacion", "TEXT NOT NULL DEFAULT 'Aprobado'"),
+    ("locales", "nota_verificacion", "TEXT NOT NULL DEFAULT ''"),
+]
+
+# Tamaño máximo de las imágenes que se suben (fotos de perfil, de bares y de demandas).
+MAXIMO_IMAGEN = 3 * 1024 * 1024
+
+# Carpeta donde se guardan los CSV descargados (la carpeta Descargas del usuario).
+CARPETA_DESCARGAS = os.path.join(os.path.expanduser("~"), "Downloads")
 
 # Guarda la transacción que está abierta (cada hilo del programa tiene la suya).
 abierta = threading.local()
@@ -176,15 +284,56 @@ def consultar_uno(sql, datos=()):
 # CREARLA LA PRIMERA VEZ
 # ----------------------------------------------------------------------
 def preparar():
-    """Si la base de datos no existe, crea las tablas y mete los datos iniciales de los JSON."""
+    """Crea las tablas que falten. Si la base de datos es nueva, mete los datos iniciales de los JSON."""
     # sqlite_master es una tabla propia de SQLite con la lista de tablas.
-    if consultar_uno("SELECT name FROM sqlite_master WHERE name = 'medidas'"):
-        return
+    nueva = consultar_uno("SELECT name FROM sqlite_master WHERE name = 'medidas'") is None
     # Todo en una transacción: si un JSON está mal, no queda una base de datos a medias.
     with transaccion() as conexion:
         for orden in ESQUEMA.split(";"):
             conexion.execute(orden)
-        importar_json()
+        anadir_columnas_nuevas(conexion)
+        if nueva:
+            importar_json()
+
+
+def anadir_columnas_nuevas(conexion):
+    """Añade a las tablas las COLUMNAS_NUEVAS que todavía no tengan."""
+    for tabla, columna, definicion in COLUMNAS_NUEVAS:
+        # PRAGMA table_info da una fila por cada columna de la tabla.
+        existentes = [fila["name"] for fila in consultar(f"PRAGMA table_info({tabla})")]
+        if columna not in existentes:
+            conexion.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {definicion}")
+
+
+# ----------------------------------------------------------------------
+# ARCHIVOS: imágenes que se suben y CSV que se descargan
+# ----------------------------------------------------------------------
+def error_imagen(datos):
+    """Devuelve "" si los bytes son una imagen válida (PNG, JPG, GIF o WEBP) o el error."""
+    if not datos:
+        return "Elige una imagen."
+    if len(datos) > MAXIMO_IMAGEN:
+        return "La imagen es demasiado grande (máximo 3 MB)."
+    # Los primeros bytes de cada formato son siempre los mismos ("firma").
+    firmas = (bytes([0x89]) + b"PNG", bytes([0xFF, 0xD8, 0xFF]), b"GIF8", b"RIFF")
+    if not datos.startswith(firmas):
+        return "El archivo no es una imagen (PNG, JPG, GIF o WEBP)."
+    return ""
+
+
+def guardar_csv(nombre, titulos, filas):
+    """Guarda una tabla en un CSV dentro de la carpeta Descargas y devuelve la ruta.
+
+    Se separa con ";" y se guarda en "utf-8-sig" para que Excel lo abra con las tildes bien.
+    """
+    os.makedirs(CARPETA_DESCARGAS, exist_ok=True)
+    ruta = os.path.join(CARPETA_DESCARGAS, nombre)
+    with open(ruta, "w", encoding="utf-8-sig", newline="") as archivo:
+        escritor = csv.writer(archivo, delimiter=";")
+        escritor.writerow(titulos)
+        for fila in filas:
+            escritor.writerow(fila)
+    return ruta
 
 
 def leer_json(nombre_archivo):

@@ -14,7 +14,8 @@ RANGOS = {
     "normal": {
         "temperatura": (21, 26),
         "humedad": (40, 60),
-        "calidad_aire": (450, 900),
+        # Por debajo de 800 ppm: en situación normal el aire está siempre en verde.
+        "calidad_aire": (450, 780),
         "ruido": (45, 62),
         "aforo": (15, 70),
     },
