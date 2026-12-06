@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="559" height="709" viewBox="0 0 559 709">
+  <!-- Los colores van en cada forma (no en una hoja de estilos <style>) porque Flet no lee CSS en los SVG. -->
+  <!-- Mapa vectorial de los bajos de Argüelles (entre la C. de Gaztambide y la C. de Andrés Mellado).
+       Dibujado a mano a partir de la captura de la zona, SIN iconos ni nombres de negocios.
+       Mide lo mismo que la captura (559 x 709) para que los pines guardados (de 0 a 1) no se muevan. -->
+
+  <!-- Calzada (todo lo que no es acera ni manzana) -->
+  <rect width="559" height="709" fill="#aab6c4"/>
+
+  <!-- Aceras de las dos manzanas -->
+  <polygon fill="#ffffff" stroke="#d5d9de" stroke-width="1.5" stroke-dasharray="2 3" points="46,28 542,58 536,600 22,588"/>
+  <polygon fill="#ffffff" stroke="#d5d9de" stroke-width="1.5" stroke-dasharray="2 3" points="20,610 559,622 559,709 20,709"/>
+
+  <!-- Calle peatonal entre las dos manzanas -->
+  <polygon fill="#c9d2dc" points="20,596 559,606 559,612 20,603"/>
+
+  <!-- Patio interior y pasajes peatonales de la manzana de arriba -->
+  <polygon fill="#eef1f4" points="62,45 528,74 522,585 40,572"/>
+  <polyline fill="none" stroke="#bfcad6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" points="42,190 64,195"/>
+  <polyline fill="none" stroke="#bfcad6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" points="42,262 530,297"/>
+  <polyline fill="none" stroke="#bfcad6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" points="193,212 188,268"/>
+  <polyline fill="none" stroke="#bfcad6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" points="370,225 367,290"/>
+  <polyline fill="none" stroke="#bfcad6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" points="190,272 181,548"/>
+  <polyline fill="none" stroke="#bfcad6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" points="32,540 530,578"/>
+  <polyline fill="none" stroke="#bfcad6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" points="240,562 237,592"/>
+
+  <!-- Bloques de edificios -->
+  <polygon fill="#fcf5e8" stroke="#e6d9c2" stroke-width="1.2" points="66,47 527,77 522,232 63,198"/>
+  <polygon fill="#fcf5e8" stroke="#e6d9c2" stroke-width="1.2" points="62,270 165,275 150,558 45,550"/>
+  <polygon fill="#fcf5e8" stroke="#e6d9c2" stroke-width="1.2" points="230,277 520,298 515,572 215,548"/>
+  <polygon fill="#fcf5e8" stroke="#e6d9c2" stroke-width="1.2" points="38,622 497,640 495,709 35,709"/>
+
+  <!-- Patios de luces dentro de los bloques -->
+  <polygon fill="#f4ead7" stroke="#dccdb2" stroke-width="1" points="162,107 194,109 193,149 161,147"/>
+  <polygon fill="#f4ead7" stroke="#dccdb2" stroke-width="1" points="279,118 306,120 305,161 278,159"/>
+  <polygon fill="#f4ead7" stroke="#dccdb2" stroke-width="1" points="393,128 422,130 421,171 392,169"/>
+  <polygon fill="#f4ead7" stroke="#dccdb2" stroke-width="1" points="128,678 155,679 155,709 128,709"/>
+  <polygon fill="#f4ead7" stroke="#dccdb2" stroke-width="1" points="246,683 270,684 270,709 246,709"/>
+  <polygon fill="#f4ead7" stroke="#dccdb2" stroke-width="1" points="363,688 392,689 392,709 363,709"/>
+
+  <!-- Pasos de peatones -->
+  <g fill="#ffffff" opacity="0.85">
+    <rect x="85" y="2" width="28" height="3"/><rect x="85" y="9" width="28" height="3"/>
+    <rect x="85" y="16" width="28" height="3"/><rect x="85" y="23" width="28" height="3"/>
+    <rect x="4" y="33" width="3" height="24"/><rect x="11" y="33" width="3" height="24"/>
+    <rect x="18" y="33" width="3" height="24"/><rect x="25" y="33" width="3" height="24"/>
+    <rect x="32" y="33" width="3" height="24"/><rect x="39" y="33" width="3" height="24"/>
+    <rect x="516" y="8" width="28" height="3"/><rect x="516" y="15" width="28" height="3"/>
+    <rect x="516" y="22" width="28" height="3"/><rect x="516" y="29" width="28" height="3"/>
+    <rect x="541" y="80" width="3" height="24"/><rect x="548" y="80" width="3" height="24"/>
+    <rect x="555" y="80" width="3" height="24"/>
+  </g>
+
+  <!-- Nombres de las calles -->
+  <text font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#5f6368" transform="translate(27,470) rotate(-90)">C. de Gaztambide</text>
+  <text font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#5f6368" transform="translate(553,525) rotate(-90)">C. de Andrés Mellado</text>
+</svg>
