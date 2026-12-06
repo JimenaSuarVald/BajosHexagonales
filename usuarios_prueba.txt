@@ -1,4 +1,4 @@
-USUARIOS DE PRUEBA - Bajos de Argüelles (Sprint 2)
+USUARIOS DE PRUEBA - Bajos de Argüelles (Sprint 3)
 =====================================================
 
 Cuentas creadas automáticamente al abrir la aplicación por primera vez.
@@ -9,8 +9,9 @@ Todas usan la contraseña: 1234
    Nombre:          Vecino Demo
    Correo:          vecino@arguelles.es
    Contraseña:      1234
-   Código especial: (ninguno)
-   Puede:           ver la lista de locales.
+   Calle:           Calle Ferraz (las cuentas creadas antes del Sprint 3 la
+                    indican con el botón "Cambiar mi calle")
+   Puede:           ver el semáforo de la zona y el ruido y aforo de su calle.
 
 
 2. PROPIETARIO
@@ -18,7 +19,7 @@ Todas usan la contraseña: 1234
    Correo:            bar@arguelles.es
    Contraseña:        1234
    Código de negocio: NEG-001  (local "Bar Demo", Calle Ferraz 10)
-   Puede:             ver los locales y editar solo el suyo (NEG-001).
+   Puede:             ver y editar los datos y sensores de su local (NEG-001), y reclamar cierres.
 
 
 3. AUTORIDAD
@@ -26,7 +27,9 @@ Todas usan la contraseña: 1234
    Correo:      ayto@arguelles.es
    Contraseña:  1234
    ID policial: POL-0001
-   Puede:       crear, editar y eliminar cualquier local.
+   Puede:       ver todos los locales y sus sensores, cerrar y reabrir bares, eliminar locales y
+                resolver reclamaciones, y verificar (aprobar o rechazar) los locales
+                nuevos en Demandas -> "Locales por verificar". NO puede cambiar los datos de un bar (solo su propietario).
 
 
 -----------------------------------------------------
@@ -35,5 +38,18 @@ CÓDIGOS LIBRES PARA PROBAR EL REGISTRO
 IDs policiales sin usar (rol Autoridad): POL-0002, POL-0003, POL-0004, POL-0005
 
 Códigos de negocio (rol Propietario): NEG-001 ya tiene dueño.
-Para registrar un propietario nuevo, entra primero como Autoridad,
-crea un local (por ejemplo NEG-002) y usa ese código al registrarte.
+Para registrar un propietario nuevo, elige el rol Propietario en el registro y
+escribe un código nuevo (por ejemplo NEG-002) con los datos de su local: el
+local se da de alta a la vez que la cuenta.
+
+PROBAR LA VERIFICACIÓN POLICIAL (Sprint 4):
+  1. Registra un propietario nuevo (NEG-002), pon su pin y su imagen.
+     Verás "Tu local está pendiente de verificación" (solo Inicio y Perfil en el menú).
+  2. Cierra sesión y entra como ayto@arguelles.es -> Demandas -> "Locales por verificar".
+     Aprueba (si ninguna medida está en rojo) o rechaza con un motivo.
+  3. Vuelve a entrar como el propietario nuevo: ya ve toda la aplicación (o el motivo del rechazo).
+
+PROBAR EL AVISO DE EMERGENCIA (Sprint 4):
+  Entra como bar@arguelles.es -> Dispositivos -> simulador "Forzar alerta" y pulsa "Leer sensores ahora":
+  cuando un sensor llegue a rojo aparecerá la ventana roja. Si la policía cierra el bar,
+  aparece la ventana "Tu local ha sido CERRADO".

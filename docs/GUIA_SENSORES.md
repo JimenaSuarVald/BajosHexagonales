@@ -2,10 +2,13 @@
 
 Esta parte de la aplicación añade:
 
-1. **Sensores simulados en todos los bares** (temperatura, humedad y calidad del aire), guardados en JSON con su **historial**.
+1. **Sensores simulados en todos los bares** (temperatura, humedad, calidad del aire, ruido y aforo), guardados en la base de datos con su **historial** y sus **gráficos**.
 2. **Semáforo** en cada local: 🟢 verde, 🟡 amarillo o 🔴 rojo.
-3. **LEDs de alerta**: 🔴 rojo por temperatura, 🔵 azul por humedad y 🟢 verde por calidad del aire.
-4. **Ventilador**, que se enciende con más de 30 °C **y** el aire «Malo» a la vez.
+3. **LEDs de aviso**: 🔴 rojo por temperatura, 🔵 azul por humedad y 🟢 verde por calidad del aire.
+4. **Aparatos que corrigen el problema** (Sprint 4): ventilador (temperatura y aire), control de
+   humedad, limitador de sonido (ruido) y control de acceso en la puerta (aforo). Se **encienden
+   solos** en cuanto su sensor sale del verde y, tras unas lecturas encendidos, **estabilizan** el bar.
+   Cada encendido y apagado queda en el **historial de activaciones**.
 5. **Alertas a la policía** cuando un bar llega a niveles peligrosos.
 6. **Cierre temporal** de un bar por la policía, que antes tiene que escribir el motivo.
 7. **Log de incidencias** de cada bar.
@@ -28,13 +31,13 @@ Se abre la aplicación de siempre (con el mismo login y los mismos usuarios), co
 
 | Rol | Correo | Qué ver |
 |---|---|---|
-| Autoridad | `ayto@arguelles.es` | Alertas, cerrar bares, reclamaciones, bares cerrados |
-| Propietario | `bar@arguelles.es` (local `NEG-001`) | «Mi local», avisos de cierre, botón de reclamación |
-| Vecino | `vecino@arguelles.es` | Todos los bares con sus sensores |
+| Autoridad | `ayto@arguelles.es` | Resumen y comparación de la zona, alertas, cerrar bares, reclamaciones, incidencias |
+| Propietario | `bar@arguelles.es` (local `NEG-001`) | «Mi local», sus 5 sensores con gráficos, incidencias y botón de reclamación |
+| Vecino | `vecino@arguelles.es` | Los 5 sensores de los bares en tiempo real (sin historial); semáforo de toda la zona |
 
 **Prueba completa paso a paso:**
 
-1. Entra como **Autoridad** → *Ver sensores e incidencias* en «Bar Demo» → **Forzar alerta** → pulsa **Actualizar medidas** 3 o 4 veces. Los valores suben, los LEDs se encienden, el semáforo se pone rojo y el ventilador se enciende.
+1. Entra como **Propietario** → **Dispositivos** → **Forzar alerta** → pulsa **Leer sensores ahora** 3 o 4 veces (la Autoridad ya no tiene simulador: no puede cambiar nada de un bar). Los valores suben, los LEDs y los aparatos se encienden y el semáforo se pone rojo. Si sigues pulsando, los aparatos estabilizan el bar: los valores bajan, vuelve el verde y los aparatos se apagan solos (míralo como Propietario en **Dispositivos → Historial de activaciones**).
 2. **Volver** al panel: aparece una notificación y el bar sale en «Alertas de niveles peligrosos».
 3. Pulsa **Cerrar temporalmente**, escribe el motivo (mínimo 20 letras) y confirma.
 4. **Cerrar sesión** y entra como **Propietario**: verás el aviso del cierre con el motivo y el botón **Presentar reclamación**.
@@ -45,94 +48,94 @@ Se abre la aplicación de siempre (con el mismo login y los mismos usuarios), co
 
 ## 2. Archivos
 
-Todos están en `src`, junto al resto del código, y **ninguno se llama igual que un archivo que ya existía**:
+Todos están en `src`, junto al resto del código:
 
 ```
-main.py                               Arranca AppSensores
+main.py                               Arranca App
 src/
-├── app_sensores.py                   AppSensores: la App de siempre + pantallas nuevas
-├── models/                           MODELO (datos y JSON)
-│   ├── sensor.py                     Sensores, historial y UMBRALES
+├── app.py                            Cambia de pantalla, toma medidas y recarga
+├── models/                           MODELO (datos y base de datos)
+│   ├── base_datos.py                 Base de datos: tablas y consultas
+│   ├── sensor.py                     Sensores, medidas y UMBRALES
 │   ├── simulador_sensores.py         Se inventa las medidas
 │   ├── vigilancia.py                 Incidencias, cierres y notificaciones
-│   ├── sensores.json                 Último valor de cada sensor (historial previo)
-│   ├── historial_sensores.json       Lecturas de las últimas 24 horas (historial previo)
-│   ├── incidencias.json              Log de incidencias (historial previo)
-│   └── notificaciones.json           Avisos (historial previo)
+│   └── sensores.json, historial_sensores.json, incidencias.json, notificaciones.json
+│                                     Datos iniciales (historial previo) que se copian a la base de datos
 ├── controllers/                      CONTROLADOR (reglas)
-│   ├── sensor_controller.py          Semáforo, LEDs, ventilador, medidas
+│   ├── sensor_controller.py          Semáforo, componentes, historial de activaciones, estabilización y medidas
 │   └── vigilancia_controller.py      Alertas, cierres, reclamaciones, notificaciones
 └── views/                            VISTA (pantallas)
-    ├── piezas_sensores.py            Piezas repetidas: semáforo, LED, cartel, ventanita
+    ├── piezas_sensores.py            Piezas repetidas: cabecera, semáforo, LED, gráficos, tablas, ventanitas
     ├── panel_sensores_view.py        Panel principal según el rol
     ├── bar_sensores_view.py          Detalle de un bar
-    └── locales_estado_view.py        Lista de locales de siempre + semáforo
+    ├── dispositivos_view.py          (Propietario) LEDs, aparatos, historial de activaciones y simulador
+    └── locales_view.py               Lista de locales con su semáforo y sus valores de ahora
 ```
 
-**Orden recomendado de lectura:** `models/sensor.py` → `models/simulador_sensores.py` → `models/vigilancia.py` → `controllers/sensor_controller.py` → `controllers/vigilancia_controller.py` → `app_sensores.py` → las vistas.
+**Orden recomendado de lectura:** `models/base_datos.py` → `models/sensor.py` → `models/simulador_sensores.py` → `models/vigilancia.py` → `controllers/sensor_controller.py` → `controllers/vigilancia_controller.py` → `app.py` → las vistas.
 
-### Cómo se une con el código que ya existía
+Al crear un local con el CRUD se le dan sus 5 sensores en ese momento. Al eliminarlo se borran también sus sensores, historial, incidencias, cierres y avisos.
 
-De lo que ya existía solo cambian dos líneas de `main.py` (ahora arranca `AppSensores` en vez de `App`). Lo nuevo **usa** lo que ya había:
+---
 
-| Lo nuevo… | …usa lo que ya existía |
+## 3. Los datos (base de datos)
+
+Todo está en la base de datos (ver el apartado 5 de `GUIA_DEL_CODIGO.md`).
+
+| Tabla | Qué guarda |
 |---|---|
-| Todos los modelos nuevos | `src/models/archivo_json.py` (`leer_json` / `escribir_json`) |
-| `sensor_controller.py` | `src/models/local.py` (lista de locales: cada local tiene sensores) |
-| `AppSensores` | **Hereda** de `App` (`src/app.py`): login, registro y formularios de locales |
-| `LocalesEstadoView` | **Hereda** de `LocalesView`: mismos botones Editar/Eliminar, más el semáforo |
-| `panel_sensores_view.py` | Textos de `src/views/main_view.py` |
-| Permisos | Los roles de `usuario.py` (`Autoridad`, `Propietario`, `Vecino`) |
+| `sensores` | Los 5 sensores de cada local |
+| `medidas` | **Todas** las medidas de cada sensor. La última es su valor actual |
+| `incidencias` | El **log** de cada bar: fecha, tipo, autor y descripción |
+| `cierres` | Los cierres de la policía: motivo, si sigue activo, la reclamación, su estado y la respuesta |
+| `notificaciones` | Avisos para un propietario (`local` = su código), para la policía (`local` vacío) o para una persona (`usuario` = su correo) |
+| `dispositivos` | El modo de cada componente si el propietario lo ha forzado a mano |
+| `activaciones` | **Historial de activaciones**: cada encendido y apagado, con fecha, origen (automático o manual) y motivo |
 
-*Heredar* (`class AppSensores(App):`) significa «haz todo lo que hace `App` y cambia solo lo que yo diga». `super()` llama a la versión original.
-
-Si se crea un local nuevo con el CRUD, al pulsar *Actualizar medidas* se le crean automáticamente sus 3 sensores. Si se elimina, sus sensores desaparecen.
-
----
-
-## 3. Los archivos JSON (en `src/models`)
-
-Todos los datos son **listas de diccionarios**, como `locales.json`.
-
-| Archivo | Qué guarda | Ejemplo de un elemento |
-|---|---|---|
-| `sensores.json` | El **último** valor de cada sensor | `{"local": "NEG-001", "tipo": "temperatura", "valor": 23.4, "fecha": "2026-11-13 21:30"}` |
-| `historial_sensores.json` | **Todas** las medidas anteriores (máx. 1500) | igual que el anterior |
-| `incidencias.json` | El **log** de cada bar | `{"local": "NEG-001", "fecha": "...", "tipo": "Cierre temporal", "autor": "Ayuntamiento Demo (POL-0001)", "descripcion": "..."}` |
-| `cierres.json` | Los cierres de la policía y su reclamación | `{"local": "NEG-001", "fecha": "...", "policia": "...", "motivo": "...", "activo": true, "reclamacion": "...", "estado_reclamacion": "Pendiente", "respuesta": ""}` |
-| `notificaciones.json` | Avisos para la policía o para un propietario | `{"para": "Autoridad", "fecha": "...", "titulo": "...", "mensaje": "...", "leida": false}` |
-
-- **Historial previo:** el proyecto ya trae `sensores.json`, `historial_sensores.json` (75 lecturas inventadas del Bar Demo: una por hora de las últimas 24 horas de cada sensor), `incidencias.json` (una alerta a medianoche y su normalización) y `notificaciones.json` (el aviso a la policía). Cada medida nueva se añade a estos archivos.
-- Un bar que no tenga sensores (por ejemplo, uno creado con el CRUD) recibe automáticamente su **historial de 24 horas** (una medida por hora). Entre las 23:00 y la 01:59 el bar está lleno, así que en esas horas salen valores peligrosos.
-- `cierres.json` no viene hecho: se crea solo cuando la policía cierra un bar.
-- En `notificaciones.json`, `"para"` vale `"Autoridad"` (lo ven todos los policías) o un código de local como `"NEG-001"` (lo ve su propietario).
+- **Historial previo:** al crear la base de datos se copian los JSON iniciales. Incluyen 25 medidas, una por hora, de cada uno de los 5 sensores del Bar Demo (del 12 al 13 de noviembre). También incluyen una alerta a medianoche con su normalización y el aviso a la policía.
+- Un bar sin sensores (por ejemplo, uno creado con el CRUD) recibe al momento sus 5 sensores con un **historial de 24 horas** (una medida por hora). Entre las 23:00 y la 01:59 el bar está lleno, así que en esas horas salen valores peligrosos.
 
 ---
 
-## 4. Reglas: semáforo, LEDs y ventilador (`sensor_controller.py`)
+## 4. Reglas: semáforo, componentes y estabilización (`sensor_controller.py`)
 
-Todos los números están al principio de `models/sensor.py`. Si hay que cambiarlos, solo se cambian ahí.
+Todos los números están en `UMBRALES`, al principio de `models/sensor.py`. Si hay que cambiarlos, solo se cambian ahí.
 
-| Sensor | 🟢 Verde | 🟡 Amarillo (precaución) | 🔴 Rojo (peligro) | LED |
-|---|---|---|---|---|
-| Temperatura | hasta 27 °C | de 27 a 30 °C | **más de 30 °C** | 🔴 rojo |
-| Humedad | 35 % a 65 % | 30–35 % o 65–70 % | **menos de 30 % o más de 70 %** | 🔵 azul |
-| Calidad del aire (CO2) | «Buena»: menos de 800 ppm | «Moderada»: 800–1199 ppm | **«Mala»: 1200 ppm o más** | 🟢 verde |
+| Sensor | 🟢 Verde | 🟡 Amarillo (precaución) | 🔴 Rojo (peligro) | LED | Aparato |
+|---|---|---|---|---|---|
+| Temperatura | hasta 27 °C | de 27 a 30 °C | **más de 30 °C** | 🔴 rojo | Ventilador |
+| Humedad | 35 % a 65 % | 30–35 % o 65–70 % | **menos de 30 % o más de 70 %** | 🔵 azul | Control de humedad |
+| Calidad del aire (CO2) | «Buena»: menos de 800 ppm | «Moderada»: 800–1199 ppm | **«Mala»: 1200 ppm o más** | 🟢 verde | Ventilador |
+| Ruido | hasta 65 dB | de 65 a 80 dB | **más de 80 dB** | — | Limitador de sonido |
+| Aforo | hasta el 80 % del máximo del local | del 80 al 100 % | **más del 100 %** | — | Control de acceso en la puerta |
 
-- **Semáforo del bar** = el peor color de sus 3 sensores.
-- **LED**: se enciende cuando su sensor está en rojo.
-- **Ventilador**: se enciende con temperatura > 30 °C **y** aire «Mala» (las dos cosas a la vez).
+- **Semáforo del bar** = el peor color de sus 5 sensores.
+- **Componentes** (tablas `COMPONENTES`, `SENSORES_COMPONENTE` y `APARATO_SENSOR` en `models/sensor.py`):
+  cada LED y cada aparato se **enciende solo** en cuanto alguno de sus sensores sale del verde
+  (amarillo o rojo) y se **apaga solo** cuando vuelven al verde. Los LEDs solo avisan; los aparatos corrigen.
+- **Modo manual**: el propietario puede forzar cada componente a «Encendido» o «Apagado» en *Dispositivos*.
+- **Historial de activaciones**: después de cada lectura, `revisar_componentes()` compara el estado de cada
+  componente con el último apuntado en la tabla `activaciones` y apunta los cambios (fecha, origen y motivo).
+- **Estabilización (simulada)**: cuando un aparato lleva `LECTURAS_PARA_ESTABILIZAR` (3) lecturas encendido,
+  las medidas de su sensor van hacia valores normales (`escenario_sensor()`), aunque el bar esté en
+  «Forzar alerta». Al volver al verde, el aparato se apaga solo. Si el propietario lo apaga a mano, no estabiliza.
 
 | Función | Qué devuelve |
 |---|---|
-| `color_sensor(tipo, valor)` | `"verde"`, `"amarillo"` o `"rojo"` |
+| `color_sensor(codigo, tipo, valor)` | `"verde"`, `"amarillo"` o `"rojo"` |
 | `color_bar(codigo)` | El color del bar |
-| `leds(codigo)` | `{"rojo": True, "azul": False, "verde": True}` |
-| `ventilador(codigo)` | `True` o `False` |
+| `estado_componentes(codigo)` | `{"rojo": True, "ventilador": True, "limitador": False, ...}` |
+| `leds(codigo)` / `ventilador(codigo)` | Solo los LEDs / `True` o `False` |
+| `aparatos_encendidos(codigo)` | Nombres de los aparatos encendidos |
+| `revisar_componentes(codigo, origen)` | Apunta en el historial los componentes que han cambiado |
+| `historial_activaciones(codigo)` | El historial de encendidos y apagados |
 | `medir_todos()` | Toma una medida nueva en todos los bares |
-| `forzar_alerta(codigo)` / `volver_normal(codigo)` | Hace que las próximas medidas de ese bar suban a peligro o vuelvan a lo normal |
+| `limites(codigo, tipo)` | Los umbrales del sensor (los del aforo, en personas de ese local) |
+| `historial_de(codigo, tipo, cantidad)` / `estadisticas(medidas)` | Datos de los gráficos y su mínimo, media y máximo |
+| `simular(usuario, codigo, escenario)` | Solo el propietario de ese bar. `"alerta"` o `"normal"`: hacia dónde van las próximas medidas |
+| `preparar_sensores()` (función suelta) | Da a cada bar los sensores que le falten |
 
-Las medidas **no cambian solas**: cambian al iniciar sesión y cada vez que se pulsa **Actualizar medidas**. Los valores van cambiando poco a poco, como en un sensor real.
+Las medidas se toman **solas cada 5 minutos**, al iniciar sesión y cada vez que se pulsa **Leer sensores ahora** (antes «Actualizar medidas»). Los valores van cambiando poco a poco, como en un sensor real.
 
 ---
 
@@ -142,12 +145,17 @@ Igual que `LocalController`, las funciones que cambian algo devuelven `""` si ha
 
 | Función | Quién | Qué hace |
 |---|---|---|
-| `revisar_alertas()` | Automático, tras cada medida | Si un bar pasa a **rojo**: lo apunta en su log y **avisa a la policía**. Si vuelve a la normalidad, lo apunta también. Solo avisa una vez por alerta. |
+| `revisar_alertas()` | Automático, tras cada medida | Si un bar **aprobado** pasa a **rojo**: lo apunta en su log y **avisa a la policía y al propietario**. Si vuelve a la normalidad, lo apunta también. Solo avisa una vez por alerta. |
+| `emergencia_propietario(usuario, sensores)` | Propietario | Lo que tiene que saber YA: su bar **cerrado** o sus sensores **en rojo** (con un consejo por sensor, `CONSEJOS`). `App.avisar_emergencia()` lo enseña en una **ventana roja** al entrar y tras cada medida, una sola vez por situación. |
+| `pedir_verificacion(local)` | Automático (registro o corrección) | El local queda **Pendiente**, se apunta en su log y se avisa a la policía. |
+| `aprobar_local(usuario, codigo, sensores)` | Autoridad | Solo si el alta está completa (pin e imagen) y **ninguna medida está en rojo** (`revision_medidas`). |
+| `rechazar_local(usuario, codigo, motivo)` | Autoridad | Motivo de 20 letras como mínimo; el propietario lo ve y corrige sus datos. |
 | `cerrar_local(usuario, codigo, motivo)` | Autoridad | Exige un **motivo de 20 letras como mínimo**. Guarda el cierre, lo apunta en el log y **avisa al propietario con el motivo**. |
 | `reabrir_local(usuario, codigo, nota)` | Autoridad | Reabre el bar y avisa al propietario. |
 | `reclamar(usuario, codigo, texto)` | Propietario de ese bar | Una reclamación por cierre. Queda «Pendiente» y **avisa a la policía**. |
 | `resolver_reclamacion(usuario, codigo, justificado, respuesta)` | Autoridad | **Justificado**: el bar sigue cerrado. **No justificado**: el bar se reabre. El propietario recibe la respuesta. |
-| `incidencias_de(codigo)` | Todos | El log del bar, lo más nuevo primero. |
+| `incidencias_de(codigo)` | Autoridad y Propietario de ese bar | El log del bar, lo más nuevo primero. |
+| `todas_las_incidencias(tipo, cantidad)` | Autoridad | El log de toda la zona. |
 | `notificaciones_de(usuario)` / `marcar_leidas(usuario)` | Autoridad y Propietario | Sus avisos. |
 
 Recorrido de un cierre con reclamación:
@@ -170,12 +178,17 @@ Policía: "No justificado" ───► se reabre ─────┴► log "Res
 
 | Pantalla | Archivo | Quién | Qué tiene |
 |---|---|---|---|
-| Panel principal | `panel_sensores_view.py` | Todos | Botones *Gestionar locales* y *Actualizar medidas*; tarjetas de **todos los bares** con semáforo, valores, LEDs y ventilador |
-| | | Autoridad | + Notificaciones, **Alertas de niveles peligrosos** (botón *Cerrar temporalmente*), **Reclamaciones pendientes**, **Bares cerrados** (botón *Reabrir*) |
-| | | Propietario | + Notificaciones y **Mi local** (motivo del cierre y botón *Presentar reclamación*) |
-| Detalle de un bar | `bar_sensores_view.py` | Todos | LEDs, ventilador, los 3 sensores con su historial, **log de incidencias** y simulador de pruebas. La policía también tiene aquí *Cerrar* y *Reabrir* |
-| Lista de locales | `locales_estado_view.py` | Todos | La de siempre (CRUD) + semáforo, cartel de cerrado y botón *Ver sensores* |
+| Inicio | `inicio_view.py` | Todos | «Ahora mismo» (lo pendiente) y una tarjeta con la **descripción** de cada apartado |
+| Panel principal | `panel_sensores_view.py` | Todos | *Leer sensores ahora* (explicado) y lista de bares con semáforo, **valores de ahora**, buscador y filtro |
+| | | Vecino | + Notificaciones y **Mi calle**: los 5 sensores en tiempo real (sin gráficos ni historial) |
+| | | Propietario | + **Mi local**, notificaciones e incidencias (en dos columnas) y sus 5 sensores con gráfico |
+| | | Autoridad | + **Resumen de la zona**, alertas, reclamaciones, bares cerrados, notificaciones, **comparación de bares** e incidencias de la zona |
+| Detalle de un bar | `bar_sensores_view.py` | Autoridad y Propietario de ese bar | LEDs, aparatos encendidos, los 5 sensores con gráfico y tabla, y log. Solo la Autoridad: *Cerrar* y *Reabrir* (sin simulador) |
+| Lista de locales | `locales_view.py` | Todos | Semáforo, valores de ahora y cartel de cerrado. *Editar* (solo el propietario, en su local), *Eliminar* (Autoridad), *Ver sensores* si tiene permiso. **Sin «Nuevo local»** |
+| Dispositivos | `dispositivos_view.py` | Propietario | LEDs y aparatos (modo automático/encendido/apagado), lecturas para estabilizar, **historial de activaciones** (CSV) y simulador |
+
+Los gráficos (`grafico_lineas` y `grafico_barras`, en `piezas_sensores.py`) se dibujan con Flet, sin instalar nada más.
 
 `piezas_sensores.py` tiene `ventana_texto(...)`: la ventanita donde se escribe el motivo, la reclamación o la respuesta. Si el controlador devuelve un error (por ejemplo, un motivo demasiado corto), lo muestra en rojo y la ventana no se cierra.
 
-`AppSensores.recargar()` vuelve a dibujar la pantalla que se está viendo después de cada acción.
+`App.recargar()` vuelve a dibujar la pantalla que se está viendo después de cada acción.
