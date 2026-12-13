@@ -93,8 +93,8 @@ class InicioView:
             tarjetas.append(
                 ft.Container(
                     col={"xs": 6, "lg": ancho},
-                    # Todas igual de altas, aunque el texto de alguna ocupe dos líneas.
-                    height=92,
+                    # Todas igual de altas y con sitio para 3 líneas de texto, así no se corta ninguno.
+                    height=112,
                     padding=14,
                     border_radius=14,
                     bgcolor=ft.Colors.PRIMARY_CONTAINER if importante else ft.Colors.SURFACE_CONTAINER_HIGHEST,
@@ -109,7 +109,8 @@ class InicioView:
                                 expand=True,
                                 controls=[
                                     ft.Text(str(numero), size=24, weight=ft.FontWeight.BOLD),
-                                    ft.Text(texto, size=13),
+                                    ft.Text(texto, size=13, max_lines=3,
+                                            overflow=ft.TextOverflow.ELLIPSIS, tooltip=texto),
                                 ],
                             ),
                         ]
@@ -219,7 +220,7 @@ class InicioView:
         )
         medidas = [
             valores_actuales(self.app, local.codigo, grande=True),
-            ft.Text("La policía no puede aprobar tu local si alguna medida está en rojo.", size=12,
+            ft.Text("La policía no puede aprobar tu local si alguna medida está en rojo.", size=13,
                     color=COLOR_SUAVE),
         ]
         return ft.Column(

@@ -19,6 +19,7 @@ from src.views.piezas_sensores import (
     COLOR_SUAVE,
     aviso,
     avatar,
+    ancho_ventana,
     cabecera,
     dos_columnas,
     elegir_imagen,
@@ -106,7 +107,9 @@ def ficha_usuario(app, email):
     app.page.show_dialog(
         ft.AlertDialog(
             title=ft.Text("Perfil"),
-            content=ft.Column(tight=True, width=min(400, (app.page.width or 400) - 80), controls=controles),
+            scrollable=True,
+            content=ft.Column(tight=True, spacing=10, width=ancho_ventana(app),
+                              controls=[ft.Divider(height=1)] + controles),
             actions=acciones,
         )
     )
@@ -192,7 +195,7 @@ class PerfilView:
                     ]
                 ),
                 ft.Text("PNG, JPG, GIF o WEBP de hasta 3 MB. Tus vecinos la verán en el foro y en los mensajes.",
-                        size=12, color=COLOR_SUAVE),
+                        size=13, color=COLOR_SUAVE),
             ],
             ft.Icons.ACCOUNT_CIRCLE,
         )
@@ -227,7 +230,7 @@ class PerfilView:
                 ),
                 ft.Text("Paleta de colores", weight=ft.FontWeight.BOLD),
                 ft.Row(wrap=True, controls=[self.muestra_paleta(paleta) for paleta in PALETAS]),
-                ft.Text(f"Elegida: {self.usuario.paleta}", size=12, color=COLOR_SUAVE),
+                ft.Text(f"Elegida: {self.usuario.paleta}", size=13, color=COLOR_SUAVE),
             ],
             ft.Icons.PALETTE,
         )
@@ -243,7 +246,7 @@ class PerfilView:
                     content=ft.Row(tight=True, controls=[avatar(fila["foto"], fila["nombre"], 16),
                                                          ft.Text(fila["nombre"], weight=ft.FontWeight.BOLD)]),
                 ),
-                ft.Text(fila["rol"], size=12, color=COLOR_SUAVE),
+                ft.Text(fila["rol"], size=13, color=COLOR_SUAVE),
             ]
             + botones,
         )
@@ -271,7 +274,7 @@ class PerfilView:
         amigos = self.comunidad.amigos(self.usuario)
         controles.append(ft.Text(f"Mis amigos ({len(amigos)})", weight=ft.FontWeight.BOLD))
         for fila in amigos:
-            controles.append(self.fila_persona(fila, [ft.Text(f"desde {fila['fecha'][:10]}", size=12,
+            controles.append(self.fila_persona(fila, [ft.Text(f"desde {fila['fecha'][:10]}", size=13,
                                                               color=COLOR_SUAVE)]))
         if not amigos:
             controles.append(ft.Text("Todavía no tienes amigos. Pulsa la foto de alguien en el foro para ver su "

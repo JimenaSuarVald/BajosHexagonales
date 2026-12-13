@@ -1,4 +1,7 @@
-"""VISTA: panel principal (dashboard). Lo que se ve depende del rol:
+"""VISTA: panel principal (dashboard).
+
+Arriba, unas CIFRAS GRANDES con lo más importante; debajo, PESTAÑAS con el detalle
+(cada una a todo el ancho, sin columnas que se descuadren). Lo que se ve depende del rol:
 
     Vecino       -> sus avisos y el valor de AHORA de los sensores de los bares de
                     SU calle (tiempo real, sin gráficos ni historial).
@@ -20,40 +23,30 @@ from src.controllers.vigilancia_controller import TIPOS_INCIDENCIA
 
 # Piezas que se repiten en varias pantallas.
 from src.views.piezas_sensores import (
+    COLOR_FLET,
     COLOR_SUAVE,
     SIGNIFICADO,
     anchos_sin_huecos,
     cabecera,
     desplegable,
-    dos_columnas,
     estado_bar,
     etiqueta_cerrado,
+    fila_cifras,
     fila_leds,
     grafico_barras,
     icono_semaforo,
     pedir_cierre,
     pedir_reapertura,
+    pestanas,
     pruebas_cierre,
     seccion,
     selector_periodo,
+    separados,
     tabla_incidencias,
     tarjetas_sensores,
     valores_actuales,
     ventana_texto,
 )
-
-# Frase que explica a cada rol qué puede hacer.
-DESCRIPCION_ROL = {
-    "Vecino": "Puedes consultar en tiempo real los sensores de los bares de tu calle y el estado de la zona.",
-    "Propietario": "Puedes ver los sensores de tu local y mantener actualizados sus datos.",
-    "Autoridad": "Puedes supervisar los sensores de toda la zona y cerrar o reabrir bares "
-                 "(los datos de cada bar solo los cambia su propietario).",
-}
-
-# Qué hace el botón "Leer sensores ahora" (antes "Actualizar medidas").
-EXPLICACION_LEER = ("Los sensores se leen solos cada 5 minutos; con \"Leer sensores ahora\" pides una "
-                    "lectura nueva de todos los bares sin esperar.")
-
 
 def boton_leer(app):
     """Botón que toma una lectura nueva de todos los sensores (sin esperar a la automática)."""
@@ -85,14 +78,16 @@ class PanelSensoresView:
     def tarjeta_bar(self, local, col):
         """Tarjeta pequeña de un bar ("col" es su ancho). Los LEDs solo salen si el usuario puede verlos."""
         controles = [
-            ft.Text(local.nombre, size=16, weight=ft.FontWeight.BOLD),
-            ft.Text(f"{local.codigo} · {local.direccion}", size=12),
+            ft.Text(local.nombre, size=17, weight=ft.FontWeight.BOLD),
+            ft.Text(f"{local.codigo} · {local.direccion}", size=13, color=COLOR_SUAVE),
+            ft.Divider(height=4),
             estado_bar(self.app, local.codigo),
             # Los valores de AHORA los ven todos (también los vecinos).
             valores_actuales(self.app, local.codigo),
         ]
         if self.locales.puede_ver_sensores(self.usuario, local):
             controles = controles + [
+                ft.Divider(height=4),
                 fila_leds(self.app, local.codigo, 18),
                 ft.TextButton(
                     "Ver sensores e incidencias",
@@ -104,7 +99,7 @@ class PanelSensoresView:
         return ft.Card(
             col=col,
             margin=ft.Margin.all(4),
-            content=ft.Container(padding=12, content=ft.Column(spacing=6, controls=controles)),
+            content=ft.Container(padding=14, content=ft.Column(spacing=8, controls=controles)),
         )
 
     def filtrar_bares(self, evento=None):
@@ -143,13 +138,12 @@ class PanelSensoresView:
         self.estado = desplegable("Estado", opciones, "todos", self.filtrar_bares)
         self.lista_bares = ft.ResponsiveRow()
         self.filtrar_bares()
-        return ft.Column(
-            controls=[
-                ft.Text("Bares de la zona", size=17, weight=ft.FontWeight.BOLD),
-                ft.Row(wrap=True, controls=[self.buscador, self.estado]),
-                self.lista_bares,
-            ]
-        )
+        return [
+            ft.Text("Del más al menos peligroso. Busca por nombre o código, o filtra por estado.",
+                    size=13, color=COLOR_SUAVE),
+            ft.Row(wrap=True, controls=[self.buscador, self.estado]),
+            self.lista_bares,
+        ]
 
     def seccion_notificaciones(self):
         """Avisos del usuario (los más nuevos); los no leídos salen en negrita."""
@@ -159,15 +153,20 @@ class PanelSensoresView:
         if not avisos:
             controles.append(ft.Text("No tienes notificaciones."))
         # avisos[:5] son los 5 primeros (los más nuevos).
+        lista = []
         for aviso in avisos[:MAXIMO_AVISOS]:
             grosor = ft.FontWeight.NORMAL if aviso["leida"] else ft.FontWeight.BOLD
             color = ft.Colors.RED if aviso["titulo"].startswith("EMERGENCIA") else None
-            controles.append(ft.Text(f"{aviso['fecha']} · {aviso['titulo']}", weight=grosor, color=color, size=13))
-            # Como mucho 2 líneas de mensaje; el texto entero sale al pasar el ratón.
-            controles.append(ft.Text(aviso["mensaje"], size=12, color=COLOR_SUAVE, max_lines=2,
-                                     overflow=ft.TextOverflow.ELLIPSIS, tooltip=aviso["mensaje"]))
+            lista.append(ft.Column(spacing=2, controls=[
+                ft.Text(aviso["titulo"], weight=grosor, color=color, size=14),
+                # Como mucho 2 líneas de mensaje; el texto entero sale al pasar el ratón.
+                ft.Text(aviso["mensaje"], size=13, color=COLOR_SUAVE, max_lines=2,
+                        overflow=ft.TextOverflow.ELLIPSIS, tooltip=aviso["mensaje"]),
+                ft.Text(aviso["fecha"], size=12, color=COLOR_SUAVE),
+            ]))
+        controles = controles + separados(lista)
         if len(avisos) > MAXIMO_AVISOS:
-            controles.append(ft.Text(f"Y {len(avisos) - MAXIMO_AVISOS} más antiguas.", size=12, color=COLOR_SUAVE))
+            controles.append(ft.Text(f"Y {len(avisos) - MAXIMO_AVISOS} más antiguas.", size=13, color=COLOR_SUAVE))
         if sin_leer > 0:
             controles.append(ft.TextButton("Marcar como leídas", icon=ft.Icons.DONE_ALL, on_click=self.marcar_leidas))
         return seccion(f"Notificaciones ({sin_leer} sin leer)", controles, ft.Icons.NOTIFICATIONS)
@@ -187,12 +186,13 @@ class PanelSensoresView:
         elif not bares:
             controles.append(ft.Text("No hay locales registrados en tu calle."))
         for local in bares:
+            controles.append(ft.Divider(height=8))
             controles.append(ft.Text(f"{local.nombre} · {local.direccion}", size=16, weight=ft.FontWeight.BOLD))
             controles.append(estado_bar(self.app, local.codigo))
             controles.append(valores_actuales(self.app, local.codigo, grande=True))
         if bares:
             controles.append(ft.Text(f"Valores en tiempo real: {self.app.texto_actualizacion()}.",
-                                     size=12, color=COLOR_SUAVE))
+                                     size=13, color=COLOR_SUAVE))
         return seccion(f"Mi calle: {calle or 'sin indicar'}", controles, ft.Icons.HOME)
 
     # ------------------------------------------------------------------
@@ -214,23 +214,31 @@ class PanelSensoresView:
         ]
         cierre = self.vigilancia.cierre_activo(codigo)
         if cierre:
-            controles.append(ft.Text(f"Cerrado el {cierre['fecha']} por {cierre['policia']}."))
-            controles.append(ft.Text(f"Categoría: {cierre['categoria']}", weight=ft.FontWeight.BOLD))
-            controles.append(ft.Text(f"Incidencia escrita por la policía: {cierre['motivo']}"))
+            # Los datos del cierre van juntos en un recuadro rojo suave (letra oscura: se lee bien).
+            letra = ft.Colors.ON_ERROR_CONTAINER
+            datos = [
+                ft.Text(f"Cerrado el {cierre['fecha']} por {cierre['policia']}.", color=letra),
+                ft.Text(f"Categoría: {cierre['categoria']}", weight=ft.FontWeight.BOLD, color=letra),
+                ft.Text(f"Incidencia escrita por la policía: {cierre['motivo']}", color=letra),
+            ]
+            if cierre["estado_reclamacion"] != "":
+                datos.append(ft.Divider(height=6))
+                datos.append(ft.Text(f"Tu reclamación: {cierre['reclamacion']}", color=letra))
+                datos.append(ft.Text(f"Estado: {cierre['estado_reclamacion']}", weight=ft.FontWeight.BOLD,
+                                     color=letra))
+                if cierre["respuesta"]:
+                    datos.append(ft.Text(f"Respuesta de la policía: {cierre['respuesta']}", color=letra))
+            controles.append(ft.Container(padding=14, border_radius=12, bgcolor=ft.Colors.ERROR_CONTAINER,
+                                          content=ft.Column(spacing=6, controls=datos)))
             if cierre["estado_reclamacion"] == "":
                 # Aún no ha reclamado: le damos la opción.
                 controles.append(
-                    ft.FilledButton(
+                    ft.Row(controls=[ft.FilledButton(
                         "Presentar reclamación",
                         icon=ft.Icons.REPORT,
                         on_click=lambda evento: self.pedir_reclamacion(codigo),
-                    )
+                    )])
                 )
-            else:
-                controles.append(ft.Text(f"Tu reclamación: {cierre['reclamacion']}"))
-                controles.append(ft.Text(f"Estado: {cierre['estado_reclamacion']}", weight=ft.FontWeight.BOLD))
-                if cierre["respuesta"]:
-                    controles.append(ft.Text(f"Respuesta de la policía: {cierre['respuesta']}"))
             controles = controles + pruebas_cierre(self.app, cierre)
         # Si la última reclamación se resolvió a su favor, también se lo enseñamos.
         ultimo = self.vigilancia.ultimo_cierre(codigo)
@@ -238,68 +246,85 @@ class PanelSensoresView:
             controles.append(ft.Text(f"Tu última reclamación fue aceptada: {ultimo['respuesta']}"))
         return seccion(f"Mi local: {local.nombre}", controles, ft.Icons.STOREFRONT)
 
-    def secciones_propietario(self):
-        """Todo lo que ve el propietario de su local: su local y sus avisos (en dos columnas),
-        sus 5 sensores y su log de incidencias."""
+    def cifras_propietario(self, local):
+        """Cifras grandes del propietario: estado, aforo, avisos sin leer y si está abierto o cerrado."""
+        codigo = local.codigo
+        color = self.sensores.color_bar(codigo)
+        personas = self.sensores.valor(codigo, "aforo")
+        sin_leer = self.vigilancia.sin_leer(self.usuario)
+        cierre = self.vigilancia.cierre_activo(codigo)
+        if cierre:
+            situacion = ("Situación", "Cerrado", ft.Icons.LOCK, ft.Colors.RED,
+                         f"Reclamación: {cierre['estado_reclamacion'] or 'sin presentar'}")
+        else:
+            situacion = ("Situación", "Abierto", ft.Icons.LOCK_OPEN, ft.Colors.GREEN, "Puede atender clientes")
+        return fila_cifras([
+            ("Estado de los sensores", SIGNIFICADO[color], ft.Icons.CIRCLE, COLOR_FLET[color],
+             "Semáforo del peor sensor"),
+            ("Aforo", f"{personas} / {local.aforo}", ft.Icons.GROUPS, ft.Colors.PRIMARY,
+             f"{round(100 * personas / local.aforo)} % ocupado"),
+            ("Avisos", str(sin_leer), ft.Icons.NOTIFICATIONS, ft.Colors.PRIMARY,
+             "sin leer" if sin_leer != 1 else "sin leer (1)"),
+            situacion,
+        ])
+
+    def panel_propietario(self):
+        """Propietario: cifras de su local y pestañas (su local, sensores, avisos, incidencias y bares)."""
         local = self.locales.buscar(self.usuario.codigo_negocio)
         if local is None:
-            return [self.seccion_notificaciones(),
-                    ft.Text("Tu local ya no está registrado. Contacta con la Autoridad.")]
+            return [ft.Text("Tu local ya no está registrado. Contacta con la Autoridad."),
+                    self.seccion_notificaciones()]
         # El log incluye también sus cierres y reclamaciones anteriores.
         incidencias = self.vigilancia.incidencias_de(local.codigo)[:MAXIMO_INCIDENCIAS]
-        avisos = []
+        resumen = []
         if not local.en_el_mapa():
-            avisos.append(
-                ft.FilledTonalButton(
-                    "Tu bar aún no sale en el mapa: pon su pin y su imagen",
-                    icon=ft.Icons.ADD_LOCATION_ALT,
-                    on_click=lambda evento: self.app.ir_a_editar_local(local),
-                )
-            )
-        return avisos + [
-            # Izquierda: su local (y el cierre, si lo hay). Derecha: sus avisos y su log.
-            dos_columnas(
-                [self.seccion_mi_local(local)],
-                [
-                    self.seccion_notificaciones(),
-                    seccion("Incidencias de mi local", [tabla_incidencias(self.app, incidencias)], ft.Icons.HISTORY),
-                ],
-            ),
+            resumen.append(ft.Row(controls=[ft.FilledTonalButton(
+                "Tu bar aún no sale en el mapa: pon su pin y su imagen",
+                icon=ft.Icons.ADD_LOCATION_ALT,
+                on_click=lambda evento: self.app.ir_a_editar_local(local),
+            )]))
+        resumen.append(self.seccion_mi_local(local))
+        sensores = [
+            # El periodo solo afecta a los gráficos: va dentro de su pestaña.
+            ft.Row(wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                selector_periodo(self.app),
+                ft.Text("Las rayas discontinuas marcan los límites de precaución (amarillo) y peligro (rojo).",
+                        size=13, color=COLOR_SUAVE, expand=True),
+            ]),
             tarjetas_sensores(self.app, local.codigo),
+        ]
+        return [
+            self.cifras_propietario(local),
+            pestanas(self.app, [
+                ("local", "Mi local", ft.Icons.STOREFRONT, resumen),
+                ("sensores", "Sensores", ft.Icons.SHOW_CHART, sensores),
+                ("avisos", "Avisos", ft.Icons.NOTIFICATIONS, [self.seccion_notificaciones()]),
+                ("incidencias", "Incidencias", ft.Icons.HISTORY,
+                 [seccion("Incidencias de mi local", [tabla_incidencias(self.app, incidencias)], ft.Icons.HISTORY)]),
+                ("bares", "Bares de la zona", ft.Icons.MAP, self.seccion_bares()),
+            ]),
         ]
 
     # ------------------------------------------------------------------
     # AUTORIDAD
     # ------------------------------------------------------------------
-    def seccion_resumen(self):
-        """Cuántos bares hay de cada color, cuántos cerrados y cuántas reclamaciones."""
+    def cifras_autoridad(self):
+        """Cifras grandes de la zona: bares de cada color, cerrados, reclamaciones y demandas."""
         # El controlador cuenta los bares de cada color. Ejemplo: {"verde": 3, "amarillo": 1, "rojo": 0}.
         cuenta = self.sensores.contar_colores(self.locales.listar())
-        # (número, texto, icono) de cada casilla.
-        casillas = []
+        cifras = []
         for color in COLORES:
-            casillas.append((cuenta[color], SIGNIFICADO[color], icono_semaforo(color, 20)))
-        casillas.append((len(self.vigilancia.cerrados()), "Cerrados", ft.Icon(ft.Icons.LOCK, size=20)))
-        casillas.append(
-            (len(self.vigilancia.reclamaciones_pendientes()), "Reclamaciones", ft.Icon(ft.Icons.GAVEL, size=20))
-        )
-        casillas.append(
-            (len(self.vigilancia.demandas_de(self.usuario, estado="Pendiente")), "Demandas y emergencias",
-             ft.Icon(ft.Icons.REPORT, size=20))
-        )
-        controles = []
-        for numero, texto, icono in casillas:
-            controles.append(
-                ft.Column(
-                    col={"xs": 6, "sm": 4, "md": 2},
-                    spacing=0,
-                    controls=[
-                        ft.Text(str(numero), size=24, weight=ft.FontWeight.BOLD),
-                        ft.Row(wrap=True, spacing=4, controls=[icono, ft.Text(texto, size=12)]),
-                    ],
-                )
-            )
-        return seccion("Resumen de la zona", [ft.ResponsiveRow(controls=controles)], ft.Icons.DASHBOARD)
+            cifras.append((SIGNIFICADO[color], str(cuenta[color]), ft.Icons.CIRCLE, COLOR_FLET[color], "bares"))
+        cifras.append(("Cerrados", str(len(self.vigilancia.cerrados())), ft.Icons.LOCK, ft.Colors.PRIMARY,
+                       "temporalmente"))
+        cifras.append(("Reclamaciones", str(len(self.vigilancia.reclamaciones_pendientes())), ft.Icons.GAVEL,
+                       ft.Colors.PRIMARY, "por valorar"))
+        cifras.append(("Demandas y emergencias", str(len(self.vigilancia.demandas_de(self.usuario, estado="Pendiente"))),
+                       ft.Icons.REPORT, ft.Colors.PRIMARY, "pendientes"))
+        return ft.Column(spacing=8, controls=[
+            ft.Text("Resumen de la zona", size=15, weight=ft.FontWeight.BOLD),
+            fila_cifras(cifras),
+        ])
 
     def seccion_comparacion(self):
         """Gráfico con el valor ACTUAL de un sensor en todos los bares (por defecto, la temperatura)."""
@@ -344,7 +369,7 @@ class PanelSensoresView:
             controles.append(self.fila_alerta(local))
         if not controles:
             controles.append(ft.Text("Ningún bar abierto tiene niveles peligrosos ahora mismo."))
-        return seccion("Alertas de niveles peligrosos", controles, ft.Icons.WARNING)
+        return seccion("Alertas de niveles peligrosos", separados(controles), ft.Icons.WARNING)
 
     def seccion_emergencias(self):
         """Emergencias que aún no se han atendido (las manda cualquier vecino o propietario)."""
@@ -369,7 +394,7 @@ class PanelSensoresView:
             )
         if not controles:
             return None
-        return seccion("Emergencias sin atender", controles, ft.Icons.SOS)
+        return seccion("Emergencias sin atender", separados(controles), ft.Icons.SOS)
 
     def atender(self, id_demanda):
         self.vigilancia.resolver_demanda(self.usuario, id_demanda, "Atendida", "")
@@ -406,7 +431,7 @@ class PanelSensoresView:
             controles.append(self.fila_reclamacion(cierre))
         if not controles:
             controles.append(ft.Text("No hay reclamaciones pendientes."))
-        return seccion("Reclamaciones pendientes", controles, ft.Icons.GAVEL)
+        return seccion("Reclamaciones pendientes", separados(controles), ft.Icons.GAVEL)
 
     def fila_cerrado(self, cierre):
         """Un bar cerrado con el botón para reabrirlo."""
@@ -431,7 +456,7 @@ class PanelSensoresView:
             controles.append(self.fila_cerrado(cierre))
         if not controles:
             controles.append(ft.Text("No hay bares cerrados."))
-        return seccion("Bares cerrados temporalmente", controles, ft.Icons.LOCK)
+        return seccion("Bares cerrados temporalmente", separados(controles), ft.Icons.LOCK)
 
     def seccion_incidencias(self):
         """Log de incidencias de toda la zona, con filtro por tipo."""
@@ -494,34 +519,65 @@ class PanelSensoresView:
     # ------------------------------------------------------------------
     # PANTALLA COMPLETA
     # ------------------------------------------------------------------
+    def panel_vecino(self):
+        """Vecino: cifras de su calle y pestañas (su calle, sus avisos y los bares de la zona)."""
+        bares = self.locales.de_calle(self.usuario.calle)
+        # El peor color de los bares de su calle (COLORES va del mejor al peor).
+        peor = "verde"
+        for local in bares:
+            color = self.sensores.color_bar(local.codigo)
+            if COLORES.index(color) > COLORES.index(peor):
+                peor = color
+        en_peligro = self.sensores.contar_colores(self.locales.listar())["rojo"]
+        sin_leer = self.vigilancia.sin_leer(self.usuario)
+        cifras = fila_cifras([
+            ("Mi calle", self.usuario.calle or "Sin indicar", ft.Icons.HOME, ft.Colors.PRIMARY,
+             f"{len(bares)} bares en tu calle"),
+            ("Estado de mi calle", SIGNIFICADO[peor] if bares else "Sin bares", ft.Icons.CIRCLE,
+             COLOR_FLET[peor], "El bar más ruidoso o lleno manda"),
+            ("Avisos", str(sin_leer), ft.Icons.NOTIFICATIONS, ft.Colors.PRIMARY, "sin leer"),
+            ("Bares en peligro", str(en_peligro), ft.Icons.WARNING, ft.Colors.RED, "en toda la zona"),
+        ])
+        return [
+            cifras,
+            pestanas(self.app, [
+                ("calle", "Mi calle", ft.Icons.HOME, [self.seccion_mi_calle()]),
+                ("avisos", "Avisos", ft.Icons.NOTIFICATIONS, [self.seccion_notificaciones()]),
+                ("bares", "Bares de la zona", ft.Icons.MAP, self.seccion_bares()),
+            ]),
+        ]
+
+    def panel_autoridad(self):
+        """Autoridad: emergencias (si las hay), cifras de la zona y pestañas con todo lo demás."""
+        controles = []
+        emergencias = self.seccion_emergencias()
+        # Las emergencias van fuera de las pestañas: no se pueden pasar por alto.
+        if emergencias:
+            controles.append(emergencias)
+        alertas = len(self.vigilancia.bares_en_alerta(self.sensores))
+        reclamaciones = len(self.vigilancia.reclamaciones_pendientes())
+        controles.append(self.cifras_autoridad())
+        controles.append(
+            pestanas(self.app, [
+                ("alertas", f"Alertas ({alertas})" if alertas else "Alertas", ft.Icons.WARNING,
+                 [self.seccion_alertas(), self.seccion_cerrados()]),
+                ("comparar", "Comparar bares", ft.Icons.BAR_CHART, [self.seccion_comparacion()]),
+                ("reclamaciones", f"Reclamaciones ({reclamaciones})" if reclamaciones else "Reclamaciones",
+                 ft.Icons.GAVEL, [self.seccion_reclamaciones()]),
+                ("avisos", "Avisos", ft.Icons.NOTIFICATIONS, [self.seccion_notificaciones()]),
+                ("incidencias", "Incidencias", ft.Icons.HISTORY, [self.seccion_incidencias()]),
+                ("bares", "Bares de la zona", ft.Icons.MAP, self.seccion_bares()),
+            ])
+        )
+        return controles
+
     def construir(self):
         rol = self.usuario.rol
-        botones = [boton_leer(self.app)]
-        if rol == "Propietario":
-            # Solo el propietario ve gráficos de líneas en su panel (sus sensores).
-            botones.append(selector_periodo(self.app))
-        controles = [
-            cabecera(self.app, f"¡Hola, {self.usuario.nombre}!", botones),
-            ft.Text(DESCRIPCION_ROL[rol] + " " + EXPLICACION_LEER, size=13, color=COLOR_SUAVE),
-        ]
+        controles = [cabecera(self.app, f"¡Hola, {self.usuario.nombre}!", [boton_leer(self.app)])]
         if rol == "Vecino":
-            controles.append(self.seccion_notificaciones())
-            controles.append(self.seccion_mi_calle())
+            controles = controles + self.panel_vecino()
         if rol == "Propietario":
-            controles = controles + self.secciones_propietario()
+            controles = controles + self.panel_propietario()
         if rol == "Autoridad":
-            emergencias = self.seccion_emergencias()
-            if emergencias:
-                controles.append(emergencias)
-            controles.append(self.seccion_resumen())
-            # Dos columnas independientes en pantallas grandes: sin huecos entre secciones.
-            controles.append(
-                dos_columnas(
-                    [self.seccion_alertas(), self.seccion_comparacion(), self.seccion_cerrados()],
-                    [self.seccion_notificaciones(), self.seccion_reclamaciones()],
-                )
-            )
-            # El log de la zona es una tabla ancha: va debajo, a todo el ancho.
-            controles.append(self.seccion_incidencias())
-        controles.append(self.seccion_bares())
-        return ft.Column(expand=True, scroll=ft.ScrollMode.AUTO, controls=controles)
+            controles = controles + self.panel_autoridad()
+        return ft.Column(expand=True, scroll=ft.ScrollMode.AUTO, spacing=16, controls=controles)

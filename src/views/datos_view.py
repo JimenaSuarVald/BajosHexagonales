@@ -117,7 +117,7 @@ class DatosView:
             ft.Row(
                 wrap=True,
                 controls=[
-                    ft.Text(aviso, size=12, color=COLOR_SUAVE),
+                    ft.Text(aviso, size=13, color=COLOR_SUAVE),
                     boton_descargar(self.app, "Descargar CSV", nombre, titulos, sacar_filas),
                 ],
             ),

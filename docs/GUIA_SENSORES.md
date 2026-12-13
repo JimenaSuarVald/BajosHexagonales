@@ -179,10 +179,10 @@ Policía: "No justificado" ───► se reabre ─────┴► log "Res
 | Pantalla | Archivo | Quién | Qué tiene |
 |---|---|---|---|
 | Inicio | `inicio_view.py` | Todos | «Ahora mismo» (lo pendiente) y una tarjeta con la **descripción** de cada apartado |
-| Panel principal | `panel_sensores_view.py` | Todos | *Leer sensores ahora* (explicado) y lista de bares con semáforo, **valores de ahora**, buscador y filtro |
-| | | Vecino | + Notificaciones y **Mi calle**: los 5 sensores en tiempo real (sin gráficos ni historial) |
-| | | Propietario | + **Mi local**, notificaciones e incidencias (en dos columnas) y sus 5 sensores con gráfico |
-| | | Autoridad | + **Resumen de la zona**, alertas, reclamaciones, bares cerrados, notificaciones, **comparación de bares** e incidencias de la zona |
+| Panel principal | `panel_sensores_view.py` | Todos | *Leer sensores ahora* (explicado), **cifras grandes** arriba y **pestañas** debajo; la pestaña *Bares de la zona* tiene el semáforo, **valores de ahora**, buscador y filtro |
+| | | Vecino | Cifras de su calle. Pestañas: **Mi calle** (los 5 sensores en tiempo real, sin gráficos ni historial) y Avisos |
+| | | Propietario | Cifras de su local (estado, aforo, avisos, abierto/cerrado). Pestañas: **Mi local**, Sensores (con gráfico y periodo), Avisos e Incidencias |
+| | | Autoridad | Emergencias arriba y **Resumen de la zona** en cifras. Pestañas: Alertas y bares cerrados, **Comparar bares**, Reclamaciones, Avisos e Incidencias de la zona |
 | Detalle de un bar | `bar_sensores_view.py` | Autoridad y Propietario de ese bar | LEDs, aparatos encendidos, los 5 sensores con gráfico y tabla, y log. Solo la Autoridad: *Cerrar* y *Reabrir* (sin simulador) |
 | Lista de locales | `locales_view.py` | Todos | Semáforo, valores de ahora y cartel de cerrado. *Editar* (solo el propietario, en su local), *Eliminar* (Autoridad), *Ver sensores* si tiene permiso. **Sin «Nuevo local»** |
 | Dispositivos | `dispositivos_view.py` | Propietario | LEDs y aparatos (modo automático/encendido/apagado), lecturas para estabilizar, **historial de activaciones** (CSV) y simulador |

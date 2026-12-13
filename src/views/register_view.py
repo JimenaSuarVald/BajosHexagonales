@@ -67,7 +67,7 @@ class RegisterView:
                 self.aforo,
                 ft.Text("Al entrar pondrás su pin en el mapa y su imagen. Después la policía "
                         "revisará sus medidas: hasta que lo apruebe, tu local no saldrá en la aplicación.",
-                        size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                        size=13, color=ft.Colors.ON_SURFACE_VARIANT),
             ],
         )
 

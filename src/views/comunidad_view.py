@@ -161,7 +161,7 @@ class ComunidadView:
                     bgcolor=ft.Colors.TERTIARY_CONTAINER,
                     border_radius=10,
                     padding=ft.Padding.symmetric(horizontal=8, vertical=2),
-                    content=ft.Text("Bar", size=11, color=ft.Colors.ON_TERTIARY_CONTAINER),
+                    content=ft.Text("Bar", size=12, color=ft.Colors.ON_TERTIARY_CONTAINER),
                 )
             )
         return ft.Container(
@@ -175,7 +175,7 @@ class ComunidadView:
                         spacing=0,
                         controls=[
                             ft.Row(wrap=True, spacing=6, controls=etiquetas),
-                            ft.Text(fecha_bonita(mensaje["fecha"]), size=12, color=COLOR_SUAVE),
+                            ft.Text(fecha_bonita(mensaje["fecha"]), size=13, color=COLOR_SUAVE),
                         ],
                     ),
                 ]
@@ -211,7 +211,7 @@ class ComunidadView:
                         bgcolor=ft.Colors.PRIMARY,
                         border_radius=10,
                         padding=ft.Padding.symmetric(horizontal=8, vertical=2),
-                        content=ft.Text(etiqueta, size=11, color=ft.Colors.ON_PRIMARY, weight=ft.FontWeight.BOLD),
+                        content=ft.Text(etiqueta, size=12, color=ft.Colors.ON_PRIMARY, weight=ft.FontWeight.BOLD),
                     ),
                     ft.Text(mensaje["titulo"] or "Quedada", size=19, weight=ft.FontWeight.BOLD),
                 ],
@@ -237,10 +237,10 @@ class ComunidadView:
                         on_click=lambda evento, email=apuntado["usuario"]: ficha_usuario(self.app, email),
                         content=ft.Row(tight=True, spacing=4,
                                        controls=[avatar(apuntado["foto"], apuntado["nombre"], 12),
-                                                 ft.Text(apuntado["nombre"], size=12)]),
+                                                 ft.Text(apuntado["nombre"], size=13)]),
                     )
                 )
-            controles.append(ft.Row(wrap=True, spacing=10, controls=[ft.Text("Van:", size=12)] + personas))
+            controles.append(ft.Row(wrap=True, spacing=10, controls=[ft.Text("Van:", size=13)] + personas))
         # Botón para apuntarse (solo vecinos que no lo han creado y si el plan no ha pasado).
         if self.usuario.rol == "Vecino" and mensaje["usuario"] != self.usuario.email:
             if mensaje["quedada"] < fecha_actual():
@@ -338,7 +338,7 @@ class ComunidadView:
                         tight=True,
                         controls=[
                             ft.Text(mensaje["texto"], size=14, width=min(320, max(80, len(mensaje["texto"]) * 8))),
-                            ft.Text(pie, size=11, color=COLOR_SUAVE),
+                            ft.Text(pie, size=12, color=COLOR_SUAVE),
                         ],
                     ),
                 )
@@ -357,7 +357,7 @@ class ComunidadView:
                     selected=vecino.email == self.hablando_con,
                     leading=avatar(vecino.foto, vecino.nombre, 16),
                     title=ft.Text(vecino.nombre, weight=ft.FontWeight.BOLD if nuevos else None),
-                    subtitle=ft.Text(f"{vecino.calle}{f' · {nuevos} nuevos' if nuevos else ''}", size=11),
+                    subtitle=ft.Text(f"{vecino.calle}{f' · {nuevos} nuevos' if nuevos else ''}", size=12),
                     on_click=lambda evento, email=vecino.email: self.abrir_chat(email),
                 )
             )
@@ -373,7 +373,7 @@ class ComunidadView:
                 if not chat:
                     chat.append(ft.Text(f"Saluda a {otro.nombre}.", color=COLOR_SUAVE))
                 caja = ft.TextField(label=f"Mensaje para {otro.nombre}", expand=True, dense=True)
-                error = ft.Text(color=ft.Colors.ERROR, size=12)
+                error = ft.Text(color=ft.Colors.ERROR, size=13)
 
                 def enviar(evento):
                     self.hacer(lambda: self.comunidad.enviar(self.usuario, otro.email, caja.value or ""), error)
@@ -448,7 +448,7 @@ class ComunidadView:
             dia, fila_dia = campo_fecha(self.app, "Día")
             hora, fila_hora = campo_hora(self.app, "Hora")
             personas = ft.TextField(label="Personas", width=100, dense=True, keyboard_type=ft.KeyboardType.NUMBER)
-            error = ft.Text(color=ft.Colors.ERROR, size=12)
+            error = ft.Text(color=ft.Colors.ERROR, size=13)
             reservar = ft.FilledButton(
                 "Reservar",
                 icon=ft.Icons.EVENT_AVAILABLE,

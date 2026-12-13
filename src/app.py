@@ -61,6 +61,11 @@ MENU_SIN_VERIFICAR = ("inicio", "perfil")
 # Con la ventana más estrecha que esto, el menú enseña solo los iconos (móvil).
 ANCHO_MENU_COMPACTO = 800
 
+# Colores del menú lateral: fondo casi negro (con un toque de la paleta encima) y letra clara.
+FONDO_MENU = "#161B26"
+LETRA_MENU = ft.Colors.WHITE
+LETRA_MENU_SUAVE = ft.Colors.with_opacity(0.62, ft.Colors.WHITE)
+
 
 class App:
     def __init__(self, page):
@@ -91,6 +96,8 @@ class App:
         self.ultima_medida = None
         # Filtro del foro de la Comunidad: "" todo, "planes" o "mensajes" (se guarda al recargar).
         self.filtro_foro = ""
+        # Pestaña elegida en el Panel (se guarda al recargar; ver pestanas() en piezas_sensores).
+        self.pestana = ""
         # Situación del último aviso de emergencia enseñado (para no repetirlo cada 5 minutos).
         self.ultima_emergencia = ""
         self.aplicar_aspecto()
@@ -141,113 +148,110 @@ class App:
         }
 
     def boton_menu(self, clave, texto, icono, elegida, contador, compacto):
-        """Una opción del menú: icono y nombre. La elegida sale resaltada; al pasar el ratón se explica."""
+        """Una opción del menú: icono y nombre. La elegida sale en una pastilla clara; al pasar el ratón se explica."""
         if contador:
             # badge pone un circulito con el número encima del icono.
-            dibujo = ft.Icon(icono, badge=str(contador))
+            dibujo = ft.Icon(icono, size=22, badge=str(contador))
         else:
-            dibujo = ft.Icon(icono)
-        if elegida:
-            dibujo.color = ft.Colors.ON_SECONDARY_CONTAINER
+            dibujo = ft.Icon(icono, size=22)
+        # Elegida: pastilla blanca con letra oscura. Las demás: letra clara sobre el fondo oscuro.
+        dibujo.color = ft.Colors.PRIMARY if elegida else LETRA_MENU_SUAVE
         controles = [dibujo]
         if not compacto:
             controles.append(
-                ft.Text(texto, size=15, weight=ft.FontWeight.BOLD if elegida else ft.FontWeight.NORMAL, expand=True)
+                ft.Text(texto, size=15, expand=True, color=FONDO_MENU if elegida else LETRA_MENU,
+                        weight=ft.FontWeight.BOLD if elegida else ft.FontWeight.W_500)
             )
         return ft.Container(
             border_radius=12,
-            padding=ft.Padding.symmetric(horizontal=12, vertical=10),
-            bgcolor=ft.Colors.SECONDARY_CONTAINER if elegida else None,
+            padding=ft.Padding.symmetric(horizontal=14, vertical=11),
+            bgcolor=ft.Colors.WHITE if elegida else None,
             tooltip=f"{texto}: {descripcion(clave, self.usuario.rol)}",
             ink=True,
             # getattr busca el método "ir_a_<clave>" (ejemplo: ir_a_mapa).
             on_click=lambda evento: getattr(self, f"ir_a_{clave}")(),
-            content=ft.Row(spacing=14, controls=controles),
+            content=ft.Row(spacing=14, controls=controles,
+                           alignment=ft.MainAxisAlignment.CENTER if compacto else ft.MainAxisAlignment.START),
         )
 
     def menu(self, elegida):
-        """Menú lateral: nombre de la aplicación y las opciones del rol, agrupadas.
+        """Menú lateral OSCURO: la marca arriba, las opciones del rol (con una raya entre grupos)
+        y abajo quién ha entrado y el botón de salir.
 
         En ventanas estrechas (móvil) solo salen los iconos.
         """
         compacto = (self.page.width or 1000) < ANCHO_MENU_COMPACTO
         contadores = self.contadores()
-        controles = []
-        if not compacto:
-            controles.append(
-                ft.Container(
-                    padding=ft.Padding.only(left=8, top=4, bottom=12),
-                    content=ft.Row(
-                        controls=[
-                            ft.Icon(ft.Icons.SENSORS, color=ft.Colors.PRIMARY, size=28),
-                            ft.Text("Bajos de Argüelles", size=16, weight=ft.FontWeight.BOLD),
-                        ]
-                    ),
-                )
-            )
-            # Quién ha entrado: foto, nombre y rol, en una tarjetita.
-            controles.append(
-                ft.Container(
-                    padding=10,
-                    margin=ft.Margin.only(bottom=6),
-                    border_radius=14,
-                    bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
-                    content=ft.Row(
-                        controls=[
-                            avatar(self.usuario.foto, self.usuario.nombre, 18),
-                            ft.Column(
-                                spacing=0,
-                                expand=True,
-                                controls=[
-                                    ft.Text(self.usuario.nombre, size=13, weight=ft.FontWeight.BOLD,
-                                            max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
-                                    ft.Text(self.usuario.rol, size=11, color=ft.Colors.ON_SURFACE_VARIANT),
-                                ],
-                            ),
-                        ]
-                    ),
-                )
-            )
+        raya = ft.Divider(height=18, color=ft.Colors.with_opacity(0.12, ft.Colors.WHITE))
+        # 1. La marca: icono en un circulito de la paleta y el nombre.
+        logo = ft.Container(width=40, height=40, border_radius=12, alignment=ft.Alignment.CENTER,
+                            bgcolor=ft.Colors.PRIMARY,
+                            content=ft.Icon(ft.Icons.SENSORS, color=ft.Colors.ON_PRIMARY, size=24))
+        if compacto:
+            arriba = ft.Row(alignment=ft.MainAxisAlignment.CENTER, controls=[logo])
+        else:
+            arriba = ft.Row(spacing=12, controls=[
+                logo,
+                ft.Column(spacing=0, expand=True, controls=[
+                    ft.Text("Bajos de Argüelles", size=16, weight=ft.FontWeight.BOLD, color=LETRA_MENU),
+                    ft.Text("Monitorización ambiental", size=12, color=LETRA_MENU_SUAVE),
+                ]),
+            ])
+        controles = [ft.Container(padding=ft.Padding.only(left=4, top=6, bottom=10), content=arriba)]
+        # 2. Las opciones, con una raya fina al cambiar de grupo.
         grupo_anterior = ""
         for clave, texto, icono, grupo in self.opciones_menu():
-            # Al empezar un grupo nuevo, su título (o una raya en el menú compacto).
-            if grupo != grupo_anterior:
-                if compacto:
-                    if grupo_anterior:
-                        controles.append(ft.Divider(height=8))
-                else:
-                    controles.append(
-                        ft.Container(
-                            padding=ft.Padding.only(left=12, top=10, bottom=2),
-                            content=ft.Text(grupo.upper(), size=11, weight=ft.FontWeight.BOLD,
-                                            color=ft.Colors.ON_SURFACE_VARIANT),
-                        )
-                    )
-                grupo_anterior = grupo
+            if grupo_anterior and grupo != grupo_anterior:
+                controles.append(raya)
+            grupo_anterior = grupo
             controles.append(
                 self.boton_menu(clave, texto, icono, clave == elegida, contadores.get(clave, 0), compacto)
             )
-        # Abajo del todo: cerrar sesión.
+        # 3. Abajo del todo: quién ha entrado y cerrar sesión.
         controles.append(ft.Container(expand=True))
-        controles.append(ft.Divider(height=1))
-        salir = [ft.Icon(ft.Icons.LOGOUT)]
+        controles.append(raya)
         if not compacto:
-            salir.append(ft.Text("Cerrar sesión", size=15))
+            controles.append(
+                ft.Container(
+                    padding=ft.Padding.symmetric(horizontal=8, vertical=6),
+                    content=ft.Row(controls=[
+                        avatar(self.usuario.foto, self.usuario.nombre, 18),
+                        ft.Column(spacing=0, expand=True, controls=[
+                            ft.Text(self.usuario.nombre, size=14, weight=ft.FontWeight.BOLD, color=LETRA_MENU,
+                                    max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, tooltip=self.usuario.nombre),
+                            ft.Text(self.usuario.rol, size=12, color=LETRA_MENU_SUAVE),
+                        ]),
+                    ]),
+                )
+            )
+        salir = [ft.Icon(ft.Icons.LOGOUT, size=22, color=LETRA_MENU_SUAVE)]
+        if not compacto:
+            salir.append(ft.Text("Cerrar sesión", size=15, color=LETRA_MENU))
         controles.append(
             ft.Container(
                 border_radius=12,
-                padding=ft.Padding.symmetric(horizontal=12, vertical=10),
+                padding=ft.Padding.symmetric(horizontal=14, vertical=11),
                 tooltip="Salir de tu cuenta",
                 ink=True,
                 on_click=self.ir_a_login,
-                content=ft.Row(spacing=14, controls=salir),
+                content=ft.Row(spacing=14, controls=salir,
+                               alignment=ft.MainAxisAlignment.CENTER if compacto else ft.MainAxisAlignment.START),
             )
         )
+        # Fondo oscuro y, encima, un degradado transparente con el color de la paleta.
         return ft.Container(
-            width=72 if compacto else 230,
-            padding=10,
-            bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
-            content=ft.Column(spacing=2, controls=controles),
+            width=76 if compacto else 248,
+            bgcolor=FONDO_MENU,
+            content=ft.Container(
+                padding=12,
+                gradient=ft.LinearGradient(
+                    begin=ft.Alignment.TOP_CENTER,
+                    end=ft.Alignment.BOTTOM_CENTER,
+                    colors=[ft.Colors.with_opacity(0.30, ft.Colors.PRIMARY),
+                            ft.Colors.with_opacity(0.05, ft.Colors.PRIMARY)],
+                ),
+                content=ft.Column(spacing=4, controls=controles),
+            ),
         )
 
     def mostrar(self, pantalla, opcion=None, recargar_solo=False):
@@ -268,8 +272,9 @@ class App:
                 vertical_alignment=ft.CrossAxisAlignment.STRETCH,
                 controls=[
                     self.menu(opcion),
-                    ft.VerticalDivider(width=1),
-                    ft.Container(expand=True, padding=16, content=pantalla),
+                    # Más margen alrededor del contenido: respira mejor.
+                    ft.Container(expand=True, padding=ft.Padding.symmetric(horizontal=24, vertical=18),
+                                 content=pantalla),
                 ],
             )
         )

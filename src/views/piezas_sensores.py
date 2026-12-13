@@ -1,10 +1,13 @@
 """VISTA: piezas que se repiten en varias pantallas.
 
-    tema(color)             -> estilo común de toda la aplicación (esquinas, botones, ventanas)
+    tema(color)             -> estilo común de toda la aplicación (letra, esquinas, botones, ventanas)
     pantalla_acceso(...)    -> fondo de bienvenida del login y del registro
     cabecera(...)           -> foto, título, quién ha entrado, última medida y botones
     seccion(...)            -> tarjeta compacta con un título y lo que se le pase dentro
     dos_columnas(...)       -> reparte secciones en dos columnas sin dejar huecos
+    fila_cifras(...)        -> casillas con una cifra grande (lo importante de un vistazo)
+    pestanas(app, ...)      -> pestañas: barra con los nombres y el contenido de la elegida
+    separados(...)          -> pone una raya fina entre los elementos de una lista
     anchos_sin_huecos(n)    -> ancho de n tarjetas para que la última fila quede llena
     avatar(...)           -> foto de perfil redonda (o las iniciales si no tiene)
     desplegable(...)        -> lista desplegable con sus opciones
@@ -24,7 +27,7 @@
     pruebas_cierre(...)     -> historial de sensores adjunto a un cierre
     boton_descargar(...)    -> guarda una tabla en un CSV en Descargas
     elegir_imagen(app)      -> abre el explorador para elegir una foto
-    ventana(...) y ventana_texto(...) -> ventanitas para escribir
+    ventana(...) y ventana_texto(...) -> ventanitas para escribir (ancho_ventana: su ancho)
     pedir_cierre, pedir_reapertura y pedir_emergencia -> ventanitas de policía y emergencias
     ventana_emergencia(...) -> AVISO DE EMERGENCIA del propietario (bar cerrado o medidas peligrosas)
 """
@@ -107,10 +110,13 @@ def tema(color):
     """El estilo de toda la aplicación: colores calculados a partir de "color", esquinas
     redondeadas en tarjetas, botones y ventanas, y avisos flotantes. Lo usa App.aplicar_aspecto()."""
     redondo = ft.RoundedRectangleBorder(radius=12)
-    botones = ft.ButtonStyle(shape=redondo, padding=ft.Padding.symmetric(horizontal=18, vertical=12))
+    botones = ft.ButtonStyle(shape=redondo, padding=ft.Padding.symmetric(horizontal=18, vertical=12),
+                             text_style=ft.TextStyle(size=14, weight=ft.FontWeight.W_600))
     return ft.Theme(
         # Flet calcula todos los colores a partir de uno.
         color_scheme_seed=color,
+        # Letra: "Segoe UI" en Windows (las demás usan la suya). Tiene negrita de verdad y se lee muy bien.
+        font_family="Segoe UI",
         # COMPACT: botones y cajas más pequeños, caben más cosas en pantalla.
         visual_density=ft.VisualDensity.COMPACT,
         card_theme=ft.CardTheme(elevation=1, shape=ft.RoundedRectangleBorder(radius=16)),
@@ -118,8 +124,19 @@ def tema(color):
         filled_button_theme=ft.FilledButtonTheme(style=botones),
         outlined_button_theme=ft.OutlinedButtonTheme(style=botones),
         snackbar_theme=ft.SnackBarTheme(behavior=ft.SnackBarBehavior.FLOATING, shape=redondo),
-        divider_theme=ft.DividerTheme(color=ft.Colors.OUTLINE_VARIANT),
+        # Rayas de separación finas y del color suave de la paleta.
+        divider_theme=ft.DividerTheme(color=ft.Colors.OUTLINE_VARIANT, thickness=1, space=12),
     )
+
+
+def separados(controles):
+    """Pone una raya fina entre cada control de la lista (para listas de avisos, alertas...)."""
+    resultado = []
+    for posicion, control in enumerate(controles):
+        if posicion > 0:
+            resultado.append(ft.Divider(height=1))
+        resultado.append(control)
+    return resultado
 
 
 def pantalla_acceso(app, formulario):
@@ -211,10 +228,10 @@ def cabecera(app, titulo, botones):
         )
     # Hora de la última medida: en una "pastilla" a la derecha (o debajo del nombre en el móvil).
     hora = ft.Row(tight=True, spacing=6, controls=[ft.Icon(ft.Icons.SCHEDULE, size=14, color=COLOR_SUAVE),
-                                                   ft.Text(app.texto_actualizacion(), size=11, color=COLOR_SUAVE)])
+                                                   ft.Text(app.texto_actualizacion(), size=12, color=COLOR_SUAVE)])
     textos = [
         ft.Text(titulo, size=22, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_PRIMARY_CONTAINER),
-        ft.Text(quien, size=12, color=COLOR_SUAVE),
+        ft.Text(quien, size=13, color=COLOR_SUAVE),
     ]
     fila = [avatar(usuario.foto, usuario.nombre, 24), ft.Column(spacing=0, expand=True, controls=textos)]
     if (app.page.width or 1000) < ANCHO_BIENVENIDA:
@@ -260,6 +277,7 @@ def dos_columnas(izquierda, derecha, ancho_izquierda=6):
     )
 
 
+
 def anchos_sin_huecos(cantidad):
     """El ancho ("col") de cada tarjeta de una lista para que NO quede ningún hueco al final.
 
@@ -293,19 +311,117 @@ def seccion(titulo, controles, icono, col=None):
     "col" es el ancho dentro de un ResponsiveRow (ejemplo {"md": 6}: media pantalla).
     """
     if isinstance(titulo, str):
-        titulo = ft.Text(titulo, size=16, weight=ft.FontWeight.BOLD, expand=True)
+        titulo = ft.Text(titulo, size=17, weight=ft.FontWeight.BOLD, expand=True)
     # El icono va dentro de un circulito del color de la paleta.
     circulo = ft.Container(
-        width=34, height=34, border_radius=17, alignment=ft.Alignment.CENTER,
+        width=36, height=36, border_radius=18, alignment=ft.Alignment.CENTER,
         bgcolor=ft.Colors.PRIMARY_CONTAINER,
-        content=ft.Icon(icono, size=18, color=ft.Colors.ON_PRIMARY_CONTAINER),
+        content=ft.Icon(icono, size=19, color=ft.Colors.ON_PRIMARY_CONTAINER),
     )
-    titulo_con_icono = ft.Row(spacing=10, controls=[circulo, titulo])
+    titulo_con_icono = ft.Row(spacing=12, controls=[circulo, titulo])
+    # Una raya separa el título de lo de dentro.
     return ft.Card(
         col=col,
-        margin=ft.Margin.all(5),
-        content=ft.Container(padding=16, content=ft.Column(spacing=10, controls=[titulo_con_icono] + controles)),
+        margin=ft.Margin.all(6),
+        content=ft.Container(
+            padding=ft.Padding.symmetric(horizontal=18, vertical=16),
+            content=ft.Column(spacing=12, controls=[titulo_con_icono, ft.Divider(height=4)] + controles),
+        ),
     )
+
+
+
+def fila_cifras(cifras):
+    """Fila de casillas con una CIFRA GRANDE cada una (lo más importante de un vistazo).
+
+    "cifras" es una lista de (título, cifra, icono, color, detalle). Ejemplo:
+    ("Aforo", "32 / 80", ft.Icons.GROUPS, ft.Colors.PRIMARY, "40 % ocupado").
+    En pantalla grande van todas en una fila; en tablet de 2 o 3 por fila y en el móvil de 2 en 2.
+    """
+    cantidad = len(cifras)
+    # Tablet: 2 por fila si son 4 (así no sobra ninguna), y 3 por fila si no.
+    tablet = 6 if cantidad == 4 else 4
+    casillas = []
+    for titulo, cifra, icono, color, detalle in cifras:
+        casillas.append(
+            ft.Container(
+                col={"xs": 6, "md": tablet, "lg": 12 // cantidad},
+                padding=ft.Padding.symmetric(horizontal=16, vertical=14),
+                border_radius=16,
+                bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
+                border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT),
+                content=ft.Column(
+                    spacing=4,
+                    controls=[
+                        ft.Row(spacing=8, controls=[
+                            # Circulito suave del color de la casilla, con su icono.
+                            ft.Container(width=30, height=30, border_radius=15, alignment=ft.Alignment.CENTER,
+                                         bgcolor=ft.Colors.with_opacity(0.15, color),
+                                         content=ft.Icon(icono, size=17, color=color)),
+                            # Hasta 2 líneas para que no se corte; si aun así no cabe, el tooltip lo enseña entero.
+                            ft.Text(titulo, size=13, color=COLOR_SUAVE, expand=True,
+                                    max_lines=2, overflow=ft.TextOverflow.ELLIPSIS, tooltip=titulo),
+                        ]),
+                        ft.Text(cifra, size=24, weight=ft.FontWeight.BOLD, max_lines=1,
+                                overflow=ft.TextOverflow.ELLIPSIS, tooltip=cifra),
+                        ft.Text(detalle, size=12, color=COLOR_SUAVE, max_lines=2,
+                                overflow=ft.TextOverflow.ELLIPSIS, tooltip=detalle),
+                    ],
+                ),
+            )
+        )
+    return ft.ResponsiveRow(spacing=10, run_spacing=10, controls=casillas)
+
+
+def pestanas(app, opciones):
+    """Pestañas: una barra con los nombres y, debajo, lo de la pestaña elegida a todo el ancho.
+
+    "opciones" es una lista de (clave, texto, icono, controles). Se construyen TODAS y solo se
+    enseña la elegida, así cambiar de pestaña es instantáneo y no se pierde lo escrito.
+    La elegida se guarda en app.pestana para que siga igual al recargar (cada 5 minutos).
+    """
+    claves = [opcion[0] for opcion in opciones]
+    if app.pestana not in claves:
+        app.pestana = claves[0]
+    botones = []
+    cuerpos = []
+
+    def pintar():
+        """Resalta la pestaña elegida (raya de color debajo) y enseña solo su contenido."""
+        for posicion, clave in enumerate(claves):
+            elegida = clave == app.pestana
+            boton = botones[posicion]
+            boton.border = ft.Border.only(bottom=ft.BorderSide(3, ft.Colors.PRIMARY if elegida
+                                                               else ft.Colors.TRANSPARENT))
+            icono, texto = boton.content.controls
+            icono.color = ft.Colors.PRIMARY if elegida else COLOR_SUAVE
+            texto.color = ft.Colors.PRIMARY if elegida else COLOR_SUAVE
+            texto.weight = ft.FontWeight.BOLD if elegida else ft.FontWeight.W_500
+            cuerpos[posicion].visible = elegida
+
+    def elegir(clave):
+        app.pestana = clave
+        pintar()
+        app.page.update()
+
+    for clave, texto, icono, controles in opciones:
+        botones.append(
+            ft.Container(
+                padding=ft.Padding.symmetric(horizontal=16, vertical=12),
+                ink=True,
+                # "clave=clave" guarda la clave de ESTA pestaña (si no, todas abrirían la última).
+                on_click=lambda evento, clave=clave: elegir(clave),
+                content=ft.Row(tight=True, spacing=8, controls=[ft.Icon(icono, size=18), ft.Text(texto, size=14)]),
+            )
+        )
+        cuerpos.append(ft.Column(spacing=12, controls=controles))
+    pintar()
+    barra = ft.Container(
+        border=ft.Border.only(bottom=ft.BorderSide(1, ft.Colors.OUTLINE_VARIANT)),
+        # scroll: en el móvil, si no caben, la barra se desliza de lado.
+        content=ft.Row(spacing=0, scroll=ft.ScrollMode.AUTO, controls=botones),
+    )
+    return ft.Column(spacing=14, controls=[barra] + cuerpos)
 
 
 def desplegable(titulo, opciones, elegida, al_elegir=None, ancho=240):
@@ -354,7 +470,7 @@ def etiqueta_cerrado():
             tight=True,
             controls=[
                 ft.Icon(ft.Icons.LOCK, color=ft.Colors.WHITE, size=16),
-                ft.Text("CERRADO TEMPORALMENTE", color=ft.Colors.WHITE, size=12, weight=ft.FontWeight.BOLD),
+                ft.Text("CERRADO TEMPORALMENTE", color=ft.Colors.WHITE, size=13, weight=ft.FontWeight.BOLD),
             ],
         ),
     )
@@ -393,7 +509,7 @@ def fila_leds(app, codigo, tamano):
     leds = app.sensor_controller.leds(codigo)
     controles = []
     for color, nombre in (("rojo", "Temperatura"), ("azul", "Humedad"), ("verde", "Aire")):
-        controles.append(ft.Row(tight=True, controls=[led(color, leds[color], tamano), ft.Text(nombre, size=12)]))
+        controles.append(ft.Row(tight=True, controls=[led(color, leds[color], tamano), ft.Text(nombre, size=13)]))
     encendidos = app.sensor_controller.aparatos_encendidos(codigo)
     if encendidos:
         aparatos = ft.Text("Encendidos: " + ", ".join(encendidos), weight=ft.FontWeight.BOLD, size=13)
@@ -453,12 +569,12 @@ def valores_actuales(app, codigo, grande=False):
                             spacing=4,
                             controls=[
                                 ft.Icon(ICONO_SENSOR[tipo], size=18, color=ft.Colors.PRIMARY),
-                                ft.Text(NOMBRE_SENSOR[tipo], size=12, expand=True),
+                                ft.Text(NOMBRE_SENSOR[tipo], size=13, expand=True),
                                 icono_semaforo(color, 14),
                             ],
                         ),
                         ft.Text(f"{valor} {UNIDAD_SENSOR[tipo]}", size=20, weight=ft.FontWeight.BOLD),
-                        ft.Text(SIGNIFICADO[color], size=11, color=COLOR_SUAVE),
+                        ft.Text(SIGNIFICADO[color], size=12, color=COLOR_SUAVE),
                     ],
                 ),
             )
@@ -544,7 +660,7 @@ def grafico_lineas(medidas, limites):
     marcas = []
     for parte in range(5):
         momento = momentos[0] + (momentos[-1] - momentos[0]) * parte / 4
-        marcas.append(ft.Text(momento.strftime(formato), size=10, color=COLOR_SUAVE))
+        marcas.append(ft.Text(momento.strftime(formato), size=11, color=COLOR_SUAVE))
 
     lienzo = cv.Canvas(shapes=dibujar(260, 120), on_resize=cambiar_tamano, expand=True)
     return ft.Column(
@@ -556,7 +672,7 @@ def grafico_lineas(medidas, limites):
                     # Números de la izquierda: el mayor arriba y el menor abajo.
                     ft.Column(
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        controls=[ft.Text(f"{mayor:g}", size=10), ft.Text(f"{menor:g}", size=10)],
+                        controls=[ft.Text(f"{mayor:g}", size=11), ft.Text(f"{menor:g}", size=11)],
                     ),
                     lienzo,
                 ],
@@ -564,7 +680,7 @@ def grafico_lineas(medidas, limites):
             # Horas (o días) debajo del gráfico.
             ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=marcas),
             ft.Text(f"Última medida: {medidas[-1]['fecha'][8:10]}/{medidas[-1]['fecha'][5:7]} a las "
-                    f"{medidas[-1]['fecha'][11:]}", size=10, color=COLOR_SUAVE),
+                    f"{medidas[-1]['fecha'][11:]}", size=11, color=COLOR_SUAVE),
         ],
     )
 
@@ -588,7 +704,8 @@ def grafico_barras(filas, unidad="", limites=None):
             ft.Row(
                 controls=[
                     icono_semaforo(color, 14),
-                    ft.Text(nombre, width=110, size=13, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                    ft.Text(nombre, width=110, size=13, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS,
+                            tooltip=nombre),
                     # value va de 0 (vacía) a 1 (llena). Si todos valen 0, queda vacía.
                     ft.ProgressBar(
                         value=valor / mayor if mayor else 0,
@@ -608,7 +725,7 @@ def grafico_barras(filas, unidad="", limites=None):
                 f"Media de la zona: {round(total / len(filas), 1):g} {unidad} · "
                 f"Precaución: más de {limites['precaucion']:g} · Peligro: más de {limites['peligro']:g} "
                 "(barra llena = nivel de peligro)",
-                size=11,
+                size=12,
                 color=COLOR_SUAVE,
             )
         )
@@ -650,14 +767,17 @@ def tarjeta_sensor(app, codigo, tipo, con_tabla=False, col=None):
         ),
         ft.Row(
             wrap=True,
-            controls=[ft.Text(f"{valor} {unidad}", size=22, weight=ft.FontWeight.BOLD), ft.Text(estado, size=12)],
+            controls=[ft.Text(f"{valor} {unidad}", size=24, weight=ft.FontWeight.BOLD), ft.Text(estado, size=13)],
         ),
+        ft.Divider(height=4),
         grafico_lineas(medidas, limites),
     ]
     resumen = sensores.estadisticas(medidas)
     if resumen:
         minimo, media, maximo = resumen
-        controles.append(ft.Text(f"Mínimo {minimo} · Media {media} · Máximo {maximo}", size=12))
+        controles.append(ft.Divider(height=4))
+        controles.append(ft.Text(f"Mínimo {minimo} · Media {media} · Máximo {maximo}", size=13,
+                                 weight=ft.FontWeight.W_600))
     # Explicación de las líneas discontinuas.
     precaucion = f"más de {limites['precaucion']:g}"
     peligro = f"más de {limites['peligro']:g}"
@@ -668,7 +788,7 @@ def tarjeta_sensor(app, codigo, tipo, con_tabla=False, col=None):
         ft.Text(
             f"{PERIODOS[app.periodo][0]}: {len(medidas)} medidas. Amarillo, precaución: {precaucion}. "
             f"Rojo, peligro: {peligro}.",
-            size=11,
+            size=12,
             color=COLOR_SUAVE,
         )
     )
@@ -683,8 +803,8 @@ def tarjeta_sensor(app, codigo, tipo, con_tabla=False, col=None):
         col = {"xs": 12, "md": 6, "lg": 4}
     return ft.Card(
         col=col,
-        margin=ft.Margin.all(4),
-        content=ft.Container(padding=12, content=ft.Column(spacing=6, controls=controles)),
+        margin=ft.Margin.all(5),
+        content=ft.Container(padding=14, content=ft.Column(spacing=8, controls=controles)),
     )
 
 
@@ -711,14 +831,14 @@ def tabla(titulos, filas):
             celdas.append(
                 ft.Text(
                     str(textos[columna]),
-                    size=12,
+                    size=13,
                     # expand=peso: la columna se lleva esa parte del ancho.
                     expand=pesos[columna],
                     weight=ft.FontWeight.BOLD if es_titulo else None,
                 )
             )
         return ft.Container(
-            padding=ft.Padding.symmetric(horizontal=6, vertical=6),
+            padding=ft.Padding.symmetric(horizontal=8, vertical=8),
             bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST if es_titulo else None,
             border=ft.Border.only(bottom=ft.BorderSide(1, ft.Colors.OUTLINE_VARIANT)),
             content=ft.Row(spacing=12, vertical_alignment=ft.CrossAxisAlignment.START, controls=celdas),
@@ -779,7 +899,7 @@ def pruebas_cierre(app, cierre):
                 border_radius=8,
                 content=ft.Column(
                     spacing=4,
-                    controls=[ft.Text(texto, size=12, weight=ft.FontWeight.BOLD), grafico_lineas(medidas, limites)],
+                    controls=[ft.Text(texto, size=13, weight=ft.FontWeight.BOLD), grafico_lineas(medidas, limites)],
                 ),
             )
         )
@@ -869,6 +989,11 @@ def confirmar(app, titulo, texto, texto_boton, al_aceptar):
     ventana(app, titulo, [ft.Text(texto)], texto_boton, al_aceptar)
 
 
+def ancho_ventana(app):
+    """Ancho de lo de dentro de las ventanitas: 460, o menos si la ventana es más estrecha (móvil)."""
+    return min(460, (app.page.width or 460) - 80)
+
+
 def ventana(app, titulo, controles, texto_boton, al_aceptar):
     """Abre una ventanita con los controles que se le pasen.
 
@@ -888,13 +1013,20 @@ def ventana(app, titulo, controles, texto_boton, al_aceptar):
             app.page.pop_dialog()
             app.recargar()
 
+    ancho = ancho_ventana(app)
     dialogo = ft.AlertDialog(
-        title=ft.Text(titulo),
-        # 440 de ancho, o menos si la ventana es más estrecha (móvil).
+        # scrollable=True: la ventana mide lo justo para lo que tiene dentro y, solo si no
+        # cabe en la pantalla, deja bajar con la rueda. (Una Column con "scroll" dentro de la
+        # ventana la estiraba hasta ocupar toda la altura.)
+        scrollable=True,
+        # El título tiene el mismo ancho: si es largo baja de línea en vez de ensanchar la ventana.
+        title=ft.Text(titulo, width=ancho),
         content=ft.Column(
             tight=True,
-            scroll=ft.ScrollMode.AUTO,
-            width=min(440, (app.page.width or 440) - 80),
+            width=ancho,
+            spacing=14,
+            # STRETCH: las cajas para escribir ocupan todo el ancho de la ventana.
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             controls=controles + [texto_error],
         ),
         actions=[
@@ -919,7 +1051,7 @@ def pedir_cierre(app, local, categoria=None, motivo=""):
     opciones = {}
     for nombre in CATEGORIAS_CIERRE:
         opciones[nombre] = nombre
-    elegida = desplegable("Categoría del cierre", opciones, categoria, ancho=400)
+    elegida = desplegable("Categoría del cierre", opciones, categoria, ancho=ancho_ventana(app))
     caja = ft.TextField(label="Motivo", value=motivo, multiline=True, min_lines=2, max_lines=6)
 
     def al_aceptar():
@@ -936,7 +1068,7 @@ def pedir_cierre(app, local, categoria=None, motivo=""):
                 "Elige por qué se cierra. Se adjuntará el historial de los sensores de esa categoría "
                 "para que el propietario vea las pruebas. Con la categoría automática el motivo lo "
                 "escribe el sistema con los sensores que están en rojo (puedes añadir algo más).",
-                size=12,
+                size=13,
             ),
             elegida,
             caja,
@@ -962,8 +1094,10 @@ def pedir_emergencia(app):
     opciones = {}
     for nombre in CATEGORIAS_EMERGENCIA:
         opciones[nombre] = nombre
-    tipo = desplegable("Qué pasa", opciones, None, ancho=400)
-    lugar = desplegable("Dónde (opcional)", opciones_locales(app, "En la calle / otro sitio"), "", ancho=400)
+    # Los desplegables ocupan todo el ancho de la ventanita.
+    tipo = desplegable("Qué pasa", opciones, None, ancho=ancho_ventana(app))
+    lugar = desplegable("Dónde (opcional)", opciones_locales(app, "En la calle / otro sitio"), "",
+                        ancho=ancho_ventana(app))
     if app.usuario.rol == "Propietario":
         lugar.value = app.usuario.codigo_negocio
     caja = ft.TextField(label="Explica brevemente qué pasa y dónde", multiline=True, min_lines=2, max_lines=5)
@@ -1012,16 +1146,19 @@ def ventana_emergencia(app, alerta):
         app.page.pop_dialog()
         destino()
 
+    ancho = ancho_ventana(app)
     dialogo = ft.AlertDialog(
         modal=True,
+        # Igual que en ventana(): mide lo justo y solo deja bajar si no cabe.
+        scrollable=True,
         icon=ft.Icon(ft.Icons.LOCK if cierre else ft.Icons.WARNING_AMBER, size=52, color=ft.Colors.RED),
-        title=ft.Text(alerta["titulo"], color=ft.Colors.RED, weight=ft.FontWeight.BOLD,
-                      text_align=ft.TextAlign.CENTER),
+        title=ft.Text(alerta["titulo"], width=ancho, color=ft.Colors.RED, text_align=ft.TextAlign.CENTER),
         content=ft.Column(
             tight=True,
-            scroll=ft.ScrollMode.AUTO,
-            width=min(460, (app.page.width or 460) - 80),
-            controls=[ft.Text(alerta["mensaje"], size=14)] + lineas,
+            width=ancho,
+            spacing=10,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+            controls=[ft.Divider(height=1), ft.Text(alerta["mensaje"], size=14)] + lineas,
         ),
         actions=[
             ft.TextButton("Entendido", on_click=lambda evento: app.page.pop_dialog()),

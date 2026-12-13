@@ -83,7 +83,7 @@ class LocalFormView:
         if foto:
             self.zona_imagen.controls = [ft.Image(src=foto, height=160, fit=ft.BoxFit.COVER, border_radius=8)]
         else:
-            self.zona_imagen.controls = [ft.Text("Sin imagen todavía.", size=12, color=COLOR_SUAVE)]
+            self.zona_imagen.controls = [ft.Text("Sin imagen todavía.", size=13, color=COLOR_SUAVE)]
 
     async def elegir(self, evento):
         """Botón "Elegir imagen"."""
@@ -177,7 +177,7 @@ class LocalFormView:
         mapa = seccion(
             "Ubicación en el mapa (obligatoria)",
             [
-                ft.Text("Pulsa sobre el mapa para poner el pin de tu local.", size=12, color=COLOR_SUAVE),
+                ft.Text("Pulsa sobre el mapa para poner el pin de tu local.", size=13, color=COLOR_SUAVE),
                 self.zona_mapa,
             ],
             ft.Icons.MAP,

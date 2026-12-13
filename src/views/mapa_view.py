@@ -20,6 +20,7 @@ import flet as ft
 from src.views.piezas_sensores import (
     COLOR_FLET,
     COLOR_SUAVE,
+    ancho_ventana,
     cabecera,
     estado_bar,
     seccion,
@@ -110,7 +111,7 @@ def ficha(app, local):
         controles.append(ft.Image(src=local.imagen, height=170, fit=ft.BoxFit.COVER, border_radius=8))
     controles = controles + [
         ft.Text(f"{local.tipo} · {local.direccion}"),
-        ft.Text(f"Aforo máximo: {local.aforo} personas", size=12),
+        ft.Text(f"Aforo máximo: {local.aforo} personas", size=13),
         estado_bar(app, local.codigo),
         valores_actuales(app, local.codigo),
     ]
@@ -132,9 +133,11 @@ def ficha(app, local):
         )
     app.page.show_dialog(
         ft.AlertDialog(
+            # scrollable=True: mide lo justo y solo deja bajar si no cabe (ver ventana() en piezas_sensores).
+            scrollable=True,
             title=ft.Text(local.nombre),
-            content=ft.Column(tight=True, scroll=ft.ScrollMode.AUTO, width=min(440, (app.page.width or 440) - 80),
-                              controls=controles),
+            content=ft.Column(tight=True, spacing=10, width=ancho_ventana(app),
+                              controls=[ft.Divider(height=1)] + controles),
             actions=acciones,
         )
     )
@@ -171,7 +174,7 @@ class MapaView:
                         controls=[
                             ft.Text(local.nombre, size=15, weight=ft.FontWeight.BOLD),
                             estado_bar(self.app, local.codigo),
-                            ft.Text(donde, size=12, color=COLOR_SUAVE),
+                            ft.Text(donde, size=13, color=COLOR_SUAVE),
                         ],
                     ),
                     ft.Icon(ft.Icons.CHEVRON_RIGHT, color=COLOR_SUAVE),

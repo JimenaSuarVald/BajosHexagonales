@@ -52,7 +52,7 @@ class DemandasView:
                 ft.Text(f"Sensores de {self.app.local_controller.nombre_de(codigo)} ahora mismo",
                         weight=ft.FontWeight.BOLD),
                 valores_actuales(self.app, codigo, grande=True),
-                ft.Text(self.app.texto_actualizacion(), size=11, color=COLOR_SUAVE),
+                ft.Text(self.app.texto_actualizacion(), size=12, color=COLOR_SUAVE),
                 ft.Text("Incidencias del bar", weight=ft.FontWeight.BOLD),
                 tabla_incidencias(self.app, incidencias),
             ]
@@ -86,7 +86,7 @@ class DemandasView:
         self.descripcion = ft.TextField(label="Qué has visto (día, hora, qué pasa...)", multiline=True,
                                         min_lines=2, max_lines=5)
         self.dni = ft.TextField(label="Tu DNI o NIE (identificación)", width=240, dense=True)
-        self.vista_foto = ft.Column(controls=[ft.Text("Sin foto todavía.", size=12, color=COLOR_SUAVE)])
+        self.vista_foto = ft.Column(controls=[ft.Text("Sin foto todavía.", size=13, color=COLOR_SUAVE)])
         self.error = ft.Text(color=ft.Colors.ERROR)
         self.log = ft.Column()
         self.log_del_bar()
@@ -94,7 +94,7 @@ class DemandasView:
             "Presentar una demanda",
             [
                 ft.Text("La demanda llega a la policía con tu identificación. Úsala, por ejemplo, si crees "
-                        "que un sensor está tapado, apagado o manipulado.", size=12, color=COLOR_SUAVE),
+                        "que un sensor está tapado, apagado o manipulado.", size=13, color=COLOR_SUAVE),
                 self.bar,
                 self.categoria,
                 self.descripcion,
@@ -139,13 +139,13 @@ class DemandasView:
             controls=[
                 ft.Text(f"{demanda['tipo']} · {demanda['categoria']} · {lugar}", weight=ft.FontWeight.BOLD,
                         color=ft.Colors.RED if es_emergencia else None),
-                ft.Text(f"{demanda['fecha']} · Estado: {demanda['estado']}", size=12, color=COLOR_SUAVE),
-                ft.Text(identificacion, size=12),
+                ft.Text(f"{demanda['fecha']} · Estado: {demanda['estado']}", size=13, color=COLOR_SUAVE),
+                ft.Text(identificacion, size=13),
                 ft.Text(demanda["descripcion"], size=13),
             ],
         )
         if demanda["respuesta"]:
-            textos.controls.append(ft.Text(f"Respuesta: {demanda['respuesta']}", size=12, italic=True))
+            textos.controls.append(ft.Text(f"Respuesta: {demanda['respuesta']}", size=13, italic=True))
         fila = [textos]
         if demanda["foto"]:
             fila.insert(0, ft.Image(src=demanda["foto"], width=110, height=90, fit=ft.BoxFit.COVER, border_radius=6))
@@ -224,7 +224,7 @@ class DemandasView:
             controls=[
                 ft.Text(f"{local.nombre} ({local.codigo})", size=16, weight=ft.FontWeight.BOLD),
                 ft.Text(f"{local.tipo} · aforo máximo {local.aforo} personas · {local.direccion}", size=13),
-                ft.Text(alta, size=12, color=COLOR_SUAVE if local.en_el_mapa() else ft.Colors.ERROR),
+                ft.Text(alta, size=13, color=COLOR_SUAVE if local.en_el_mapa() else ft.Colors.ERROR),
             ],
         )
         # Revisión de las medidas: cada sensor con su valor y su semáforo.
@@ -238,7 +238,7 @@ class DemandasView:
                     tooltip=SIGNIFICADO[color],
                     content=ft.Row(tight=True, spacing=6, controls=[
                         icono_semaforo(color, 12),
-                        ft.Text(f"{NOMBRE_SENSOR[tipo]}: {valor} {UNIDAD_SENSOR[tipo]}", size=12),
+                        ft.Text(f"{NOMBRE_SENSOR[tipo]}: {valor} {UNIDAD_SENSOR[tipo]}", size=13),
                     ]),
                 )
             )
@@ -289,7 +289,7 @@ class DemandasView:
     def seccion_verificacion(self):
         pendientes = list(self.app.local_controller.por_verificar())
         controles = [ft.Text("Los locales nuevos no aparecen en la aplicación hasta que los apruebas. "
-                             "Revisa sus medidas antes de decidir.", size=12, color=COLOR_SUAVE)]
+                             "Revisa sus medidas antes de decidir.", size=13, color=COLOR_SUAVE)]
         for local in pendientes:
             controles.append(self.tarjeta_solicitud(local))
         if not pendientes:

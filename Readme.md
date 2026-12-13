@@ -40,8 +40,8 @@ Rama principal de desarrollo e integración del proyecto. Todas las nuevas funci
 - La Autoridad ya no da de alta locales: cada **propietario da de alta el suyo** al registrarse.
 - **Solo el propietario cambia los datos de su bar**: la Autoridad (policía) los ve, cierra y reabre
   bares, pero no puede editarlos ni forzar sus sensores.
-- Interfaz **sin huecos**: secciones en dos columnas independientes, tarjetas que llenan la
-  última fila, tablas a todo el ancho y el mapa con la lista de bares al lado.
+- Interfaz **sin huecos**: menú lateral oscuro, Panel con cifras grandes y pestañas a todo el ancho,
+  tarjetas que llenan la última fila, tablas a todo el ancho y el mapa con la lista de bares al lado.
 - Arquitectura **MVC revisada**: las vistas solo hablan con los controladores (nunca con `src/models`).
 - Los **componentes** de cada bar (LEDs, ventilador, control de humedad, limitador de sonido y
   control de acceso) se **encienden solos**, guardan un **historial de activaciones** y

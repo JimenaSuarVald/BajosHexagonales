@@ -64,7 +64,7 @@ class DispositivosView:
         """Un componente: su dibujo, si está encendido, la estabilización y los tres botones de modo."""
         textos = [
             ft.Text(COMPONENTES[componente], weight=ft.FontWeight.BOLD),
-            ft.Text("Encendido" if encendido else "Apagado", size=12,
+            ft.Text("Encendido" if encendido else "Apagado", size=13,
                     color=ft.Colors.PRIMARY if encendido else COLOR_SUAVE,
                     weight=ft.FontWeight.BOLD if encendido else None),
         ]
@@ -72,14 +72,14 @@ class DispositivosView:
         if componente in APARATOS and encendido:
             lecturas = self.sensores.lecturas_de(self.codigo, componente)
             if lecturas >= LECTURAS_PARA_ESTABILIZAR:
-                textos.append(ft.Text("Estabilizando: los valores están volviendo a lo normal.", size=11))
+                textos.append(ft.Text("Estabilizando: los valores están volviendo a lo normal.", size=12))
             else:
                 textos.append(
-                    ft.Text(f"Lleva {lecturas} de {LECTURAS_PARA_ESTABILIZAR} lecturas para estabilizar.", size=11)
+                    ft.Text(f"Lleva {lecturas} de {LECTURAS_PARA_ESTABILIZAR} lecturas para estabilizar.", size=12)
                 )
         segmentos = []
         for clave in MODOS:
-            segmentos.append(ft.Segment(value=clave, label=ft.Text(MODOS[clave], size=12)))
+            segmentos.append(ft.Segment(value=clave, label=ft.Text(MODOS[clave], size=13)))
         # A la izquierda el dibujo y los textos; a la derecha los botones de modo.
         # En el móvil los botones bajan debajo (cada mitad ocupa entonces toda la fila).
         return ft.ResponsiveRow(
@@ -127,7 +127,7 @@ class DispositivosView:
             "Historial de activaciones",
             [
                 ft.Text("Cada vez que un componente se enciende o se apaga (solo o a mano) queda apuntado aquí.",
-                        size=12, color=COLOR_SUAVE),
+                        size=13, color=COLOR_SUAVE),
                 boton_descargar(self.app, "Descargar CSV", "activaciones", TITULOS_ACTIVACIONES,
                                 self.filas_historial),
                 contenido,
@@ -145,7 +145,7 @@ class DispositivosView:
             ft.Text("En \"Automático\" cada componente se enciende solo en cuanto su sensor sale del verde y se "
                     "apaga al volver a lo normal. Los LEDs solo avisan; los aparatos corrigen el problema: tras "
                     f"{LECTURAS_PARA_ESTABILIZAR} lecturas encendidos, su sensor vuelve poco a poco a valores "
-                    "normales.", size=12, color=COLOR_SUAVE),
+                    "normales.", size=13, color=COLOR_SUAVE),
             ft.Text("Avisos (LEDs)", weight=ft.FontWeight.BOLD),
         ]
         for componente in LEDS:
@@ -156,7 +156,7 @@ class DispositivosView:
             componentes.append(self.fila_componente(componente, modos[componente], estado[componente]))
 
         simulador = [
-            ft.Text("Tus sensores son simulados. Elige hacia qué valores van las próximas lecturas:", size=12),
+            ft.Text("Tus sensores son simulados. Elige hacia qué valores van las próximas lecturas:", size=13),
             ft.SegmentedButton(
                 segments=[
                     ft.Segment(value="normal", label=ft.Text("Situación normal"), icon=ft.Icon(ft.Icons.CHECK_CIRCLE)),
@@ -166,7 +166,7 @@ class DispositivosView:
                 on_change=self.simular,
             ),
             ft.Text("Los valores cambian poco a poco con cada lectura (cada 5 minutos o al pulsar el botón).",
-                    size=11, color=COLOR_SUAVE),
+                    size=12, color=COLOR_SUAVE),
         ]
         botones = [
             ft.FilledButton(
